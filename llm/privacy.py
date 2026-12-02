@@ -15,6 +15,8 @@ Output (dict):
 Raises ValueError if the LLM's answer can't be used.
 Test it: python3 llm/privacy.py      Score it: python3 score.py privacy
 """
+import re
+
 import ollama
 
 # This lets the file work both as "python3 llm/privacy.py" and as "from llm.privacy import ...".
@@ -28,14 +30,47 @@ PLACEHOLDERS = {"names": "[NAME]", "phones": "[PHONE]", "emails": "[EMAIL]"}
 NOT_NAMES = ["someone", "somebody", "anyone", "everyone", "nobody", "neighbor", "neighbors",
              "owner", "resident", "residents", "we", "they", "i", "me", "my"]
 
+# Words that come right after a place name, such as "King Jr Way" or "Lincoln Park".
+# If a "name" in the text is followed by one of these, it is part of a place, so we keep it.
+PLACE_ENDINGS = ["st", "street", "ave", "avenue", "rd", "road", "dr", "drive", "way", "blvd",
+                 "boulevard", "ln", "lane", "ct", "court", "pl", "place", "park", "school",
+                 "elementary", "middle", "high", "library", "center", "bridge", "jr"]
 
-instruction = """TODO: say who the LLM is and what it must do."""
+# Street words. A "name" that ends in one of these is really a street, such as "Fawcett Ave".
+STREET_WORDS = ["st", "street", "ave", "avenue", "rd", "road", "dr", "drive", "way", "blvd",
+                "boulevard", "ln", "lane", "ct", "court", "pl"]
 
-context = """TODO: the labels, rules and facts the LLM needs."""
+# Patterns that find phone numbers and emails, in case the LLM misses one.
+PHONE_PATTERN = r"\(?\d{3}\)?[-.\s]?\d{3}[-.\s]\d{4}"
+EMAIL_PATTERN = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
 
-examples = """TODO: a few examples of input and the exact output you want."""
 
-output_format = """TODO: the exact JSON the LLM must return."""
+instruction = """You are a privacy helper for the City of Tacoma 311 service line.
+Read the resident's report and LIST the personal details in it: names of people, phone numbers and
+email addresses. Also list the places in it (streets, addresses, parks, schools, landmarks).
+Do not rewrite or change the report. Only list items, copied exactly as they appear in the report."""
+
+context = """- names: full names of real people, such as the resident who wrote the report or a neighbor
+  named in it. Copy the whole name, such as "Maria Lopez".
+- NOT names: words like someone, neighbor, owner, resident, the city, a team or a company.
+- NOT names: a person's name that is part of a place, such as "Martin Luther King Jr Way" or
+  "Lincoln Park". These go in places, not in names.
+- phones: phone numbers in any format, copied exactly, such as "253-555-0123" or "(253) 555-0123".
+- emails: email addresses, copied exactly. An email always has an @ in it.
+- places: streets, addresses, parks, schools and landmarks, such as "S 19th St" or "Wright Park".
+- If there is nothing for a key, give an empty list []."""
+
+examples = """Report: Broken streetlight at S 12th St and Pine St. This is Kevin Tran, 253-555-0170.
+Output: {"names": ["Kevin Tran"], "phones": ["253-555-0170"], "emails": [], "places": ["S 12th St", "Pine St"]}
+
+Report: Graffiti on the wall of Lincoln Park restroom. Email me at lee.wong@example.com
+Output: {"names": [], "phones": [], "emails": ["lee.wong@example.com"], "places": ["Lincoln Park"]}
+
+Report: Someone keeps parking on the sidewalk on Martin Luther King Jr Way.
+Output: {"names": [], "phones": [], "emails": [], "places": ["Martin Luther King Jr Way"]}"""
+
+output_format = """Return only JSON with exactly these four keys, each a list of strings:
+{"names": [...], "phones": [...], "emails": [...], "places": [...]}"""
 
 
 def build_prompt(text):
@@ -48,21 +83,110 @@ Output:</query>"""
     return prompt
 
 
+def ask_llm(text):
+    """Asks the LLM to list the names, phones, emails and places. Tries up to 3 times."""
+    prompt = build_prompt(text)
+    keys = ["names", "phones", "emails", "places"]
+    tries = 0
+    valid = False
+    answer = {}
+    while not valid and tries < 3:
+        output = ollama.generate(model="llama3.2", prompt=prompt, format="json",
+                                 options={"num_predict": 500})
+        answer = read_json(output.response)
+        tries += 1
+        valid = True
+        for key in keys:
+            if key not in answer or not isinstance(answer[key], list):
+                valid = False
+    if not valid:
+        raise ValueError("The LLM did not give the four lists after 3 tries.")
+    return answer
+
+
+def is_part_of_place(item, text, places):
+    """True if the item is (part of) a place, so it must stay in the text."""
+    low = item.lower()
+    # The item ends in a street word, such as "Fawcett Ave" or "Market St".
+    if low.split()[-1].strip(".,") in STREET_WORDS:
+        return True
+    for place in places:
+        place = str(place).lower()
+        if not place:
+            continue
+        # The item has a whole place in it, such as "Pacific Ave".
+        if place in low:
+            return True
+        # The item is the start of a place, such as "Martin Luther King" in "Martin Luther King Jr Way".
+        if low in place:
+            after = place[place.find(low) + len(low):].split()
+            if after and after[0].strip(".,;:!?") in PLACE_ENDINGS:
+                return True
+    # Look at the word right after the item in the text, such as "Way" in "King Jr Way".
+    position = text.find(item)
+    if position != -1:
+        after = text[position + len(item):].split()
+        if after:
+            next_word = after[0].strip(".,;:!?").lower()
+            if next_word in PLACE_ENDINGS:
+                return True
+    return False
+
+
+def should_hide(item, key, text, places):
+    """Decides if one item from the LLM is a real personal detail."""
+    if not isinstance(item, str):
+        return False
+    item = item.strip()
+    if len(item) <= 1:                      # one letter
+        return False
+    if item not in text:                    # the LLM made it up or changed it
+        return False
+    if key == "names":
+        if item.lower() in NOT_NAMES:       # "someone", "neighbor", ...
+            return False
+        words = item.split()
+        for word in words:
+            if not word[0].isupper():       # every word of a name starts with a capital letter
+                return False                # so "The neighbor" is not a name
+            if word.lower().strip(".,") in NOT_NAMES:
+                return False
+        if is_part_of_place(item, text, places):
+            return False
+    if key == "emails" and "@" not in item:
+        return False
+    if key == "phones" and len(re.findall(r"\d", item)) < 7:
+        return False
+    return True
+
+
 def redact(text):
-    # TODO: write this function. The docstring at the top of this file is the contract.
-    # A plan that works well:
-    # 1. Ask the LLM to list what it finds, not to rewrite the text. Ask for JSON with one list for each
-    #    key of PLACEHOLDERS, plus a list of places (streets, addresses and landmarks). Call
-    #    ollama.generate(model="llama3.2", prompt=prompt, format="json", options={"num_predict": 500}),
-    #    and read output.response with read_json. If a list is missing, ask again (up to 3 tries),
-    #    then raise ValueError.
-    # 2. Your code, not the LLM, replaces each listed item in the text with its PLACEHOLDERS value
-    #    and counts the items it hides. Skip an item that is not a personal detail: a word in NOT_NAMES,
-    #    a name that starts with a small letter, an email without an @, one letter, or a part of one of
-    #    the places (or a long phrase that has one in it).
-    #    A helper function such as should_hide(item, key, text, places) keeps this short.
-    # 3. Return {"redacted_text": ..., "items_hidden": ...}.
-    raise NotImplementedError("redact is not written yet")
+    answer = ask_llm(text)
+    places = answer["places"]
+
+    # 1. Collect the items to hide: (item, placeholder).
+    to_hide = []
+    for key in PLACEHOLDERS:
+        for item in answer[key]:
+            if should_hide(item, key, text, places):
+                to_hide.append((item.strip(), PLACEHOLDERS[key]))
+    # Back-up: find phones and emails with patterns too, in case the LLM missed one.
+    for item in re.findall(PHONE_PATTERN, text):
+        to_hide.append((item.strip(), "[PHONE]"))
+    for item in re.findall(EMAIL_PATTERN, text):
+        to_hide.append((item.strip(), "[EMAIL]"))
+
+    # 2. Replace the longest items first, so "Ana Ruiz" goes before "Ana".
+    to_hide.sort(key=lambda pair: len(pair[0]), reverse=True)
+    redacted = text
+    items_hidden = 0
+    for item, placeholder in to_hide:
+        if item in redacted:
+            redacted = redacted.replace(item, placeholder)
+            items_hidden += 1
+
+    # 3. Return the result.
+    return {"redacted_text": redacted, "items_hidden": items_hidden}
 
 
 if __name__ == "__main__":

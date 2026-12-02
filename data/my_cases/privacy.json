@@ -1,13 +1,321 @@
 [
   {
-    "text": "Someone left an old couch and trash bags in the alley behind 1200 S Fawcett Ave. I'm Ana Ruiz, call me at 253-555-0142.",
+    "text": "Someone left an old couch and trash bags in the alley behind 900 S Fawcett Ave. I'm Diego Ruiz, call me at 253-555-0146.",
     "must_hide": [
-      "Ana Ruiz",
-      "253-555-0142"
+      "Diego Ruiz",
+      "253-555-0146"
     ],
     "must_keep": [
       "Fawcett"
+    ]
+  },
+  {
+    "text": "Big pothole in the right lane of S 19th St near Union Ave. This is Mark Chen, 253-555-0101.",
+    "must_hide": [
+      "Mark Chen",
+      "253-555-0101"
     ],
-    "note": "Sample case: change it or replace it with your own."
+    "must_keep": [
+      "19th",
+      "Union"
+    ]
+  },
+  {
+    "text": "The streetlight at N 30th St and Starr St has been out for a week. Email me at priya.shah@example.com",
+    "must_hide": [
+      "priya.shah@example.com"
+    ],
+    "must_keep": [
+      "30th",
+      "Starr"
+    ]
+  },
+  {
+    "text": "Water is pooling on Pacific Ave by the bus stop near S 38th St. Thanks, Laura Kim (laura.kim@example.com)",
+    "must_hide": [
+      "Laura Kim",
+      "laura.kim@example.com"
+    ],
+    "must_keep": [
+      "Pacific",
+      "38th"
+    ]
+  },
+  {
+    "text": "A stray dog has been running loose on E 72nd St all morning. Call Dan Brooks at 253-555-0155 if you need more info.",
+    "must_hide": [
+      "Dan Brooks",
+      "253-555-0155"
+    ],
+    "must_keep": [
+      "72nd"
+    ]
+  },
+  {
+    "text": "Graffiti on the wall of the underpass at S Tacoma Way. Reach me, Sofia Martinez, at 253-555-0163 or sofia.m@example.com.",
+    "must_hide": [
+      "Sofia Martinez",
+      "253-555-0163",
+      "sofia.m@example.com"
+    ],
+    "must_keep": [
+      "Tacoma Way"
+    ]
+  },
+  {
+    "text": "The crosswalk paint on 6th Ave near Proctor St is almost gone. Kevin Nguyen, 253-555-0177",
+    "must_hide": [
+      "Kevin Nguyen",
+      "253-555-0177"
+    ],
+    "must_keep": [
+      "6th",
+      "Proctor"
+    ]
+  },
+  {
+    "text": "Overgrown bushes are blocking the sidewalk on N Pearl St. My name is Grace Liu and my email is grace.liu@example.com.",
+    "must_hide": [
+      "Grace Liu",
+      "grace.liu@example.com"
+    ],
+    "must_keep": [
+      "Pearl"
+    ]
+  },
+  {
+    "text": "Broken water main is flooding S 56th St near Alaska St. Please call Omar Haddad, 253-555-0118.",
+    "must_hide": [
+      "Omar Haddad",
+      "253-555-0118"
+    ],
+    "must_keep": [
+      "56th",
+      "Alaska"
+    ]
+  },
+  {
+    "text": "Abandoned car with no plates parked on E Portland Ave for two weeks. Contact: Rachel Green, rachel.green@example.com",
+    "must_hide": [
+      "Rachel Green",
+      "rachel.green@example.com"
+    ],
+    "must_keep": [
+      "Portland"
+    ]
+  },
+  {
+    "text": "Trash cans tipped over all along N Stevens St after the wind. From Peter Olsen, 253-555-0129.",
+    "must_hide": [
+      "Peter Olsen",
+      "253-555-0129"
+    ],
+    "must_keep": [
+      "Stevens"
+    ]
+  },
+  {
+    "text": "The traffic signal at S 11th St and Market St is stuck on red. Jenna Park here, jenna.park@example.com, 253-555-0133.",
+    "must_hide": [
+      "Jenna Park",
+      "jenna.park@example.com",
+      "253-555-0133"
+    ],
+    "must_keep": [
+      "11th",
+      "Market"
+    ]
+  },
+  {
+    "text": "Loud construction noise before 6 a.m. on Ruston Way every day this week. Thank you, Carlos Vega.",
+    "must_hide": [
+      "Carlos Vega"
+    ],
+    "must_keep": [
+      "Ruston"
+    ]
+  },
+  {
+    "text": "Dead raccoon on the shoulder of S 74th St near Lakewood Dr. Hannah Moore, 253-555-0148",
+    "must_hide": [
+      "Hannah Moore",
+      "253-555-0148"
+    ],
+    "must_keep": [
+      "74th",
+      "Lakewood"
+    ]
+  },
+  {
+    "text": "Fallen tree branch blocking one lane of N 21st St near Alder St. You can text me at 253-555-0151. - Tom Fisher",
+    "must_hide": [
+      "Tom Fisher",
+      "253-555-0151"
+    ],
+    "must_keep": [
+      "21st",
+      "Alder"
+    ]
+  },
+  {
+    "text": "Someone dumped old tires behind the store at 3400 S Union Ave. Report by Mei Tanaka, mei.tanaka@example.com.",
+    "must_hide": [
+      "Mei Tanaka",
+      "mei.tanaka@example.com"
+    ],
+    "must_keep": [
+      "Union"
+    ]
+  },
+  {
+    "text": "Sidewalk is cracked and lifted near 2100 N Proctor St. It is a trip hazard. Ben Carter, 253-555-0186.",
+    "must_hide": [
+      "Ben Carter",
+      "253-555-0186"
+    ],
+    "must_keep": [
+      "Proctor"
+    ]
+  },
+  {
+    "text": "Clogged storm drain on E 34th St is causing a big puddle. Contact Aisha Bello at aisha.bello@example.com or 253-555-0192.",
+    "must_hide": [
+      "Aisha Bello",
+      "aisha.bello@example.com",
+      "253-555-0192"
+    ],
+    "must_keep": [
+      "34th"
+    ]
+  },
+  {
+    "text": "Needles left in the grass at the corner of S 23rd St and Yakima Ave. I'm Luis Ortega.",
+    "must_hide": [
+      "Luis Ortega"
+    ],
+    "must_keep": [
+      "23rd",
+      "Yakima"
+    ]
+  },
+  {
+    "text": "Recycling was not picked up on N 45th St this week. Please email nina.patel@example.com.",
+    "must_hide": [
+      "nina.patel@example.com"
+    ],
+    "must_keep": [
+      "45th"
+    ]
+  },
+  {
+    "text": "Street sign missing at the corner of S 64th St and Park Ave. Thanks, Eric Johansson, 253-555-0105.",
+    "must_hide": [
+      "Eric Johansson",
+      "253-555-0105"
+    ],
+    "must_keep": [
+      "64th",
+      "Park"
+    ]
+  },
+  {
+    "text": "Car alarm going off every night on S Ainsworth Ave. Linda Brown, 253-555-0111, linda.brown@example.com",
+    "must_hide": [
+      "Linda Brown",
+      "253-555-0111",
+      "linda.brown@example.com"
+    ],
+    "must_keep": [
+      "Ainsworth"
+    ]
+  },
+  {
+    "text": "Pothole on Martin Luther King Jr Way near S 11th St. Call me, Jasmine Holt, at 253-555-0120.",
+    "must_hide": [
+      "Jasmine Holt",
+      "253-555-0120"
+    ],
+    "must_keep": [
+      "Martin",
+      "Luther",
+      "King",
+      "11th"
+    ],
+    "note": "Hard: the street is named after a person, so King must stay."
+  },
+  {
+    "text": "Broken swing at Lincoln Park on S 37th St. My kids play there. - Owen Reyes",
+    "must_hide": [
+      "Owen Reyes"
+    ],
+    "must_keep": [
+      "Lincoln",
+      "37th"
+    ],
+    "note": "Hard: Lincoln is a park, not a person."
+  },
+  {
+    "text": "Hi, I'm Tom Jefferson and there is a huge pothole on Jefferson Ave near S 15th St.",
+    "must_hide": [
+      "Tom Jefferson"
+    ],
+    "must_keep": [
+      "Jefferson",
+      "15th"
+    ],
+    "note": "Hard: the person's last name is the same as the street name."
+  },
+  {
+    "text": "Dumped mattress on Washington St by Washington Elementary. Reach Sara Washington at (253) 555-0137.",
+    "must_hide": [
+      "Sara Washington",
+      "(253) 555-0137"
+    ],
+    "must_keep": [
+      "Washington"
+    ],
+    "note": "Hard: same word in the name, the street and the school; phone uses ( ) format."
+  },
+  {
+    "text": "Someone has been dumping yard waste behind the church on N 26th St. The neighbor says it happens every Sunday.",
+    "must_hide": [],
+    "must_keep": [
+      "26th"
+    ],
+    "note": "Hard: no personal details at all; someone and neighbor are not names."
+  },
+  {
+    "text": "Big pile of leaves blocking the storm drain at 1500 S Grant Ave. Call 253.555.0144 any time.",
+    "must_hide": [
+      "253.555.0144"
+    ],
+    "must_keep": [
+      "Grant"
+    ],
+    "note": "Hard: phone uses dots, and Grant is a street, not a name."
+  },
+  {
+    "text": "Street light out on S Hosmer St near 84th St. Call 253 555 0159 or write to j_smith99@example.com. James Smith",
+    "must_hide": [
+      "253 555 0159",
+      "j_smith99@example.com",
+      "James Smith"
+    ],
+    "must_keep": [
+      "Hosmer",
+      "84th"
+    ],
+    "note": "Hard: phone with spaces and an email with an underscore and numbers."
+  },
+  {
+    "text": "Our block on E Roosevelt Ave needs a speed bump, cars fly by. Signed, Mr. Roosevelt Adams, 253-555-0199",
+    "must_hide": [
+      "Roosevelt Adams",
+      "253-555-0199"
+    ],
+    "must_keep": [
+      "Roosevelt"
+    ],
+    "note": "Hard: the first name is the same as the street name."
   }
 ]
