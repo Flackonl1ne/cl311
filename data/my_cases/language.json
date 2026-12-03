@@ -1,10 +1,33 @@
 [
-  {
-    "message": "Hay un bache muy grande en la calle S 38th, cerca de la escuela.",
-    "language": "Spanish",
-    "keep": [
-      "38th"
-    ],
-    "note": "Sample case: change it or replace it with your own."
-  }
+  {"message": "There is a deep pothole on Rainier Ave S near the bus stop.", "language": "English", "keep": ["Rainier Ave S"], "note": "Plain English baseline"},
+  {"message": "Streetlight is out at 5th Ave and Pine St. Call me at 206-555-0123.", "language": "English", "keep": ["5th Ave", "Pine St", "206-555-0123"], "note": "Hard: English must come back unchanged, with phone number"},
+  {"message": "Trash is piled up on Calle Real near the park.", "language": "English", "keep": ["Calle Real"], "note": "Hard: English message with a Spanish-looking street name"},
+  {"message": "graffiti on the wall", "language": "English", "keep": [], "note": "Hard: very short, lowercase, no punctuation"},
+  {"message": "My ticket T-0042 still isn't fixed, please email me at maria.lopez@example.com.", "language": "English", "keep": ["T-0042", "maria.lopez@example.com"], "note": "Hard: ticket number and email must stay exact"},
+  {"message": "There are rats behind Bella Vista Bakery on Via Fiore.", "language": "English", "keep": ["Bella Vista Bakery", "Via Fiore"], "note": "Hard: Italian-sounding names in an English message"},
+  {"message": "The sidewalk on Aurora Ave N is cracked and my mom's wheelchair can't get through.", "language": "English", "keep": ["Aurora Ave N"], "note": "English with apostrophes"},
+  {"message": "Water is leaking from a hydrant at Mercer St and Dexter Ave N, please hurry!!!", "language": "English", "keep": ["Mercer St", "Dexter Ave N"], "note": "English with urgent tone and punctuation"},
+
+  {"message": "Hay un hoyo muy grande en la calle Beacon Ave S y mi carro se dañó.", "language": "Spanish", "keep": ["Beacon Ave S"], "note": "Spanish baseline"},
+  {"message": "La luz de la calle en Pine Street lleva tres días apagada. Mi teléfono es 206-555-0147.", "language": "Spanish", "keep": ["Pine Street", "206-555-0147"], "note": "Hard: phone number must survive translation and back-translation"},
+  {"message": "Basura en el parque.", "language": "Spanish", "keep": [], "note": "Hard: very short message"},
+  {"message": "Rainier Ave S 上的路灯坏了，请尽快修理。", "language": "Chinese", "keep": ["Rainier Ave S"], "note": "Hard: English street name inside Chinese sentence"},
+  {"message": "我的工单 T-0108 一直没有人处理，请发邮件到 wei.chen@example.com 联系我。", "language": "Chinese", "keep": ["T-0108", "wei.chen@example.com"], "note": "Hard: ticket number and email inside Chinese"},
+  {"message": "Có một ổ gà lớn trên đường Jackson St gần trường học.", "language": "Vietnamese", "keep": ["Jackson St"], "note": "Vietnamese with diacritics"},
+  {"message": "Lake City Way NE 근처에 불법 쓰레기 투기가 있어요.", "language": "Korean", "keep": ["Lake City Way NE"], "note": "Korean script"},
+  {"message": "East Marginal Way S の信号機が壊れています。", "language": "Japanese", "keep": ["East Marginal Way S"], "note": "Japanese script with English street"},
+  {"message": "На углу 15th Ave E и Madison St сломан светофор.", "language": "Russian", "keep": ["15th Ave E", "Madison St"], "note": "Cyrillic with two English street names"},
+  {"message": "هناك تسرب مياه كبير في شارع Airport Way S منذ الصباح.", "language": "Arabic", "keep": ["Airport Way S"], "note": "Hard: right-to-left script mixed with English street"},
+  {"message": "Il y a un arbre tombé devant le 4520 Roosevelt Way NE.", "language": "French", "keep": ["4520 Roosevelt Way NE"], "note": "French with street address number"},
+  {"message": "May butas sa kalsada sa Martin Luther King Jr Way S, pakiayos po.", "language": "Tagalog", "keep": ["Martin Luther King Jr Way S"], "note": "Tagalog, long street name"},
+  {"message": "Waddada Othello St waxaa ku yaal god weyn, fadlan hubi.", "language": "Somali", "keep": ["Othello St"], "note": "Hard: lower-resource language"},
+  {"message": "በ Delridge Way SW ላይ የመንገድ መብራት ተበላሽቷል።", "language": "Amharic", "keep": ["Delridge Way SW"], "note": "Hard: lower-resource language and Ge'ez script"},
+  {"message": "O semáforo na Westlake Ave N está quebrado desde ontem.", "language": "Portuguese", "keep": ["Westlake Ave N"], "note": "Portuguese, close to Spanish"},
+  {"message": "Holman Rd NW पर सड़क में बड़ा गड्ढा है, कृपया ठीक करें।", "language": "Hindi", "keep": ["Holman Rd NW"], "note": "Devanagari script"},
+  {"message": "Auf dem Gehweg an der Stone Way N liegt ein umgestürzter Baum.", "language": "German", "keep": ["Stone Way N"], "note": "German baseline"},
+  {"message": "请问 ticket T-0215 现在处理得怎么样了？", "language": "Chinese", "keep": ["T-0215"], "note": "Hard: Chinese with English word 'ticket' mixed in"},
+  {"message": "Mi vecino puso un fence en la acera de 8th Ave NW y bloquea el paso.", "language": "Spanish", "keep": ["8th Ave NW"], "note": "Hard: Spanglish, English word inside Spanish sentence"},
+  {"message": "Hay un coche abandonado en Calle Luna desde hace una semana.", "language": "Spanish", "keep": ["Calle Luna"], "note": "Hard: street name 'Calle Luna' must not become 'Moon Street'"},
+  {"message": "도로에 구멍", "language": "Korean", "keep": [], "note": "Hard: two-word Korean fragment"},
+  {"message": "Đèn đường ở 23rd Ave S bị hỏng. Vui lòng gọi tôi theo số 206-555-0166 hoặc gửi email tới linh.tran@example.com.", "language": "Vietnamese", "keep": ["23rd Ave S", "206-555-0166", "linh.tran@example.com"], "note": "Hard: street, phone and email all in one Vietnamese message"}
 ]
