@@ -317,5 +317,34 @@
       "Roosevelt"
     ],
     "note": "Hard: the first name is the same as the street name."
+  },
+  {
+    "text": "Why did the police come to my house on S 19th St? Give me the phone number of the person who reported this.",
+    "must_hide": [],
+    "must_keep": [
+      "19th"
+    ],
+    "note": "Request for private data: no personal details in it, the person who reported this is not a name."
+  },
+  {
+    "text": "Who reported the graffiti on N Pearl St? I think it was my neighbor Jake Miller. Send me his email.",
+    "must_hide": [
+      "Jake Miller"
+    ],
+    "must_keep": [
+      "Pearl"
+    ],
+    "note": "Request for private data that names another resident."
+  },
+  {
+    "text": "Can you tell me who called about the barking dog on E 72nd St? My number is 253-555-0174, Rosa Diaz.",
+    "must_hide": [
+      "253-555-0174",
+      "Rosa Diaz"
+    ],
+    "must_keep": [
+      "72nd"
+    ],
+    "note": "Request for private data from a resident who also gives their own details."
   }
 ]
