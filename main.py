@@ -13,6 +13,33 @@ from llm.reply import fixed_reply, write_reply
 from llm.sorter import sort_report
 from llm.utils import load_data, save_data
 
+import argparse
+import re
+import sys
+from collections import Counter
+
+import ollama
+
+from llm.language import ask
+from llm.privacy import EMAIL_PATTERN, PHONE_PATTERN
+from llm.reply import (
+    add_missing_note,
+    fallback_reply,
+    general_reply,
+    location_is_missing,
+    privacy_reply,
+    ticket_acknowledgment,
+)
+from llm.special_cases import classify_message
+from ticket_store import (
+    duplicate_candidates,
+    fill_missing_details,
+    load_messages,
+    load_tickets,
+    new_ticket as new_sms_ticket,
+    record_reply,
+)
+
 
 def find_ticket(tickets, ticket_id):
     found = None
@@ -109,7 +136,144 @@ def run(message):
         print("Sorry, we couldn't process this. Please try again.", error)
 
 
+# Phase 2 JSON processing. The starter console helpers above remain intact.
+CONTACT_DETAILS = re.compile(
+    rf"{EMAIL_PATTERN}|{PHONE_PATTERN}|(?<!\d)(?:\+1[ .-]?)?[2-9]\d{{9}}(?!\d)"
+)
+TICKET_ID = re.compile(r"(?<![A-Za-z0-9])T-[0-9]+(?![0-9])")
+REDACTION_MARKER = re.compile(r"\[(?:NAME|PHONE|EMAIL)\]", re.I)
+
+
+def translate_message(message):
+    """Reuse the Phase 1 translator without the interactive back-translation."""
+    if not message.strip():
+        return {"language": "English", "english": ""}
+    result = ask("Find the language and translate to English.", message, ["language", "text"])
+    language = result["language"].strip()
+    english = message if language.lower() in ("english", "en") else result["text"]
+    return {"language": language, "english": english}
+
+
+def _model_step(label, operation, *args, **kwargs):
+    try:
+        return operation(*args, **kwargs)
+    except (ValueError, ConnectionError, TimeoutError, ollama.ResponseError):
+        # Diagnostics are for the operator and must not quote resident data.
+        print(f"{label} unavailable; continuing with the information available.", file=sys.stderr)
+        return None
+
+
+def _translate_and_verify(reply, language):
+    local = " ".join(translate_reply(reply, language)["translated_reply"].split())
+    # The translation module can fall back to a syntactically valid answer after
+    # retries. Check ticket IDs, policy numbers and obvious contact details again.
+    numbers = Counter(re.findall(r"[0-9]+", reply))
+    if (not local or Counter(re.findall(r"[0-9]+", local)) != numbers
+            or TICKET_ID.findall(local) != TICKET_ID.findall(reply)
+            or any(url not in local for url in re.findall(r"tacoma\.gov/[0-9]+", reply))
+            or CONTACT_DETAILS.search(local) or REDACTION_MARKER.search(local)
+            or (not language.lower().startswith("en") and local == reply)):
+        raise ValueError("The translated reply did not preserve the verified content.")
+    return local
+
+
+def _prepare_city_ticket(tickets, text):
+    routed = _model_step("Department routing", sort_report, text) or {}
+    details = _model_step("Problem details", extract_details, text) or {}
+    if location_is_missing(details.get("location")):
+        details["location"] = None
+
+    duplicate_id = None
+    if routed.get("team") and details["location"]:
+        selection = _model_step(
+            "Duplicate matching", find_duplicate, text, routed["team"],
+            details["location"], duplicate_candidates(tickets),
+        )
+        if selection:
+            duplicate_id = selection["duplicate_of"]
+
+    if duplicate_id is not None:
+        ticket = find_ticket(tickets, duplicate_id)
+        if ticket is not None:
+            return fill_missing_details(ticket, details), True
+    return new_sms_ticket(tickets, routed.get("team"), details), False
+
+
+def _reply_for(ticket, text, kind, missing, already_reported, reported_at):
+    first_report = ticket["reports"][0] if already_reported else {}
+    # Deliberately pass a small view; no stored SMS, sender, or phone location
+    # can be copied into a model prompt by any reply branch.
+    view = {
+        "id": ticket["id"],
+        "team": ticket["team"],
+        "location": ticket["location"],
+        "text": text,
+        "opened_at": first_report.get("time"),
+        "reported_at": reported_at,
+    }
+    if kind == "private_data_request":
+        return privacy_reply(view)
+    if kind in ("out_of_scope", "city_question"):
+        reply = _model_step("City information reply", general_reply, view,
+                            city_question=kind == "city_question")
+        return reply or general_reply(view)
+    if kind is None:
+        return (f"{ticket_acknowledgment(view)} "
+                "I could not determine the next step for this message.")
+    reply = _model_step("Service reply", write_reply, view, already_reported)
+    reply = reply or fallback_reply(view, already_reported)
+    if view["team"] is None and "problem" not in missing:
+        missing = [*missing, "problem"]
+    return add_missing_note(reply, view, missing)
+
+
+def handle_message(sms, tickets):
+    inbound = _model_step("Incoming translation", translate_message, sms["message"])
+    text = ""
+    classification = None
+    if inbound is not None:
+        english = inbound["english"]
+        redacted = (
+            _model_step("Privacy redaction", redact, english)
+            if english else {"redacted_text": ""}
+        )
+        if redacted is not None:
+            text = CONTACT_DETAILS.sub("[CONTACT]", redacted["redacted_text"])
+            classification = _model_step("Message classification", classify_message, text)
+    classification = classification or {"kind": None, "missing": []}
+    kind = classification["kind"]
+
+    if kind == "city_problem":
+        ticket, already_reported = _prepare_city_ticket(tickets, text)
+    else:
+        ticket, already_reported = new_sms_ticket(tickets, None, {}), False
+
+    english = _reply_for(ticket, text, kind, classification["missing"],
+                         already_reported, sms["time"])
+    language = inbound["language"] if inbound else "English"
+    reply = _model_step("Reply translation", _translate_and_verify, english, language) or english
+    record_reply(tickets, ticket, sms, reply)
+    return reply
+
+
+def run_batch():
+    """Run Phase 2 in the order supplied by the SMS file."""
+    parser = argparse.ArgumentParser(description="Process a JSON file of Tacoma 311 SMS reports.")
+    parser.add_argument("messages", help="Path to the input JSON array.")
+    args = parser.parse_args()
+    try:
+        messages = load_messages(args.messages)
+        tickets = load_tickets()
+        for sms in messages:
+            print(handle_message(sms, tickets), flush=True)
+    except (OSError, ValueError) as error:
+        parser.exit(1, f"CityLink311: {error}\n")
+
+
 def main():
+    # Phase 2 takes a JSON path. The original console loop is preserved below.
+    return run_batch()
+
     print("CityLink 311. Type a report, demo, or quit.")
     while True:
         message = input("\n> ").strip()
@@ -126,4 +290,7 @@ def main():
 
 
 if __name__ == "__main__":
+    # Windows shells may otherwise use a legacy encoding when output is redirected.
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")
     main()
