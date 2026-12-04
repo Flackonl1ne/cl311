@@ -90,6 +90,25 @@ SERVICE_LINE = re.compile(
     r"Reports about .+ go to (?P<team>.+)\. "
     r"The estimated completion time is (?P<days>[0-9]+) business days\."
 )
+SERVICE_ASSETS = (
+    r"\b(?:street\s*(?:lights?|lamps?)|lamp\s*posts?)\b",
+    r"\b(?:traffic|stop|yield|speed limit|parking) signs?\b",
+    r"\b(?:crossing beacons?|pedestrian push buttons?)\b",
+    r"\b(?:potholes?|street repair|road surface damage)\b",
+    r"\b(?:manhole covers?|storm drain covers?)\b",
+    r"\b(?:guardrails?|barriers?|fences?)\b",
+)
+REPORTED_FAULT = re.compile(
+    r"\b(?:missing|damaged|broken|knocked down|fell over|stopped working|"
+    r"not working|(?:is|are|went|still) out|replace|repair)\b",
+    re.I,
+)
+PROPOSED_CHANGE = re.compile(
+    r"\b(?:suggest(?:s|ed|ing|ion)?|propos(?:e|ed|al)|recommend(?:s|ed|ing)?|"
+    r"(?:add|install|change)\s+(?:a|an|another|the|new|more))\b",
+    re.I,
+)
+CITY_SERVICE_GUIDANCE = "Tacoma FIRST 311 is the best way "
 GENERAL_PREFIXES = (
     "Tacoma FIRST 311 means ",
     "You can report online ",
@@ -123,6 +142,39 @@ def policy_lines(name):
         if match and match["team"] == name:
             lines.append(line)
     return lines
+
+
+def recorded_policy(team, reply):
+    """Recover only a verbatim policy clause from a saved outgoing reply."""
+    if not isinstance(reply, str):
+        return None
+    matches = [line for line in policy_lines(TEAM_NAMES.get(team)) if line in reply]
+    return matches[0] if len(matches) == 1 else None
+
+
+def _service_subject(line):
+    return line.removeprefix("Reports about ").split(" go to ", 1)[0]
+
+
+def _applicable_policy_lines(text, lines):
+    """Narrow only when there is explicit evidence about the asset or intent."""
+    assets = [pattern for pattern in SERVICE_ASSETS if re.search(pattern, text, re.I)]
+    matched_asset = False
+    if len(assets) == 1:
+        matching = [line for line in lines if re.search(assets[0], _service_subject(line), re.I)]
+        if matching:
+            lines = matching
+            matched_asset = True
+
+    fault = REPORTED_FAULT.search(text)
+    proposal = PROPOSED_CHANGE.search(text)
+    if fault and not proposal:
+        lines = [line for line in lines if not _service_subject(line).startswith("suggested ")]
+    elif proposal and not fault:
+        lines = [line for line in lines if not re.match(
+            r"^(?:a |an )?(?:missing|damaged|broken)\b", _service_subject(line)
+        )]
+    return lines, matched_asset
 
 
 def choose_line(ticket, lines):
@@ -193,11 +245,20 @@ def estimated_date_sentence(ticket, line):
 def write_reply(ticket, already_reported=False, unsupported=None):
     name = TEAM_NAMES.get(ticket.get("team"))
     lines = policy_lines(name)
+    description = (ticket.get("crew_needs") or ticket["text"]) if already_reported else ticket["text"]
+    lines, matched_asset = _applicable_policy_lines(description, lines)
     if unsupported:
         lines = [line for line in lines if not any(
             sentence and sentence in line for sentence in unsupported
         )]
-    line = checked_policy(choose_line(ticket, lines), ticket, lines)
+    previous = ticket.get("recorded_policy") if already_reported else None
+    if previous in lines:
+        selected = previous
+    elif matched_asset and len(lines) == 1:
+        selected = lines[0]
+    else:
+        selected = choose_line({**ticket, "text": description}, lines)
+    line = checked_policy(selected, ticket, lines)
     if line is None:
         return fallback_reply(ticket, already_reported)
     parts = [ticket_acknowledgment(ticket, already_reported), line]
@@ -226,10 +287,24 @@ def fallback_reply(ticket, already_reported=False):
     return " ".join(parts)
 
 
+def service_scope_reply(ticket, *, out_of_scope=False):
+    """Give useful 311 guidance even when the SMS cannot be classified."""
+    if out_of_scope:
+        explanation = "This message appears to be outside Tacoma 311's city service scope."
+    else:
+        explanation = "I couldn't determine which Tacoma city service might help with this message."
+    guidance = next(
+        (line for line in load_text("policy.txt").splitlines()
+         if line.startswith(CITY_SERVICE_GUIDANCE)),
+        "",
+    )
+    return " ".join(part for part in (ticket_acknowledgment(ticket), explanation, guidance) if part)
+
+
 def general_reply(ticket, *, city_question=False):
-    reply = ticket_acknowledgment(ticket)
     if not city_question:
-        return f"{reply} I can help with Tacoma city services and reports of city problems."
+        return service_scope_reply(ticket, out_of_scope=True)
+    reply = ticket_acknowledgment(ticket)
     lines = [
         line for line in load_text("policy.txt").splitlines()
         if line.startswith(GENERAL_PREFIXES)
