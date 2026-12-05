@@ -21,7 +21,7 @@ from collections import Counter
 import ollama
 
 from llm.details import stated_landmark
-from llm.language import ask
+from llm.language import detect_and_translate
 from llm.privacy import EMAIL_PATTERN, PHONE_PATTERN
 from llm.reply import (
     add_missing_note,
@@ -150,9 +150,7 @@ def translate_message(message):
     """Reuse the Phase 1 translator without the interactive back-translation."""
     if not message.strip():
         return {"language": "English", "english": ""}
-    result = ask("Find the language and translate to English.", message, ["language", "text"])
-    language = result["language"].strip()
-    english = message if language.lower() in ("english", "en") else result["text"]
+    language, english = detect_and_translate(message)
     return {"language": language, "english": english}
 
 
