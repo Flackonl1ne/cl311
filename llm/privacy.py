@@ -22,8 +22,10 @@ import ollama
 # This lets the file work both as "python3 llm/privacy.py" and as "from llm.privacy import ...".
 if __package__:
     from .utils import read_json
+    from .details import named_landmark_spans
 else:
     from utils import read_json
+    from details import named_landmark_spans
 
 PLACEHOLDERS = {"names": "[NAME]", "phones": "[PHONE]", "emails": "[EMAIL]"}
 # The LLM sometimes lists these words as names. They are never names, so never hide them.
@@ -106,6 +108,15 @@ def ask_llm(text):
 
 def is_part_of_place(item, text, places):
     """True if the item is (part of) a place, so it must stay in the text."""
+    # A resident's name may coincide with a landmark name. Exempt the model's
+    # match only when every occurrence is inside a stated landmark.
+    spans = named_landmark_spans(text)
+    occurrences = list(re.finditer(re.escape(item), text))
+    if occurrences and all(
+        any(start <= match.start() and match.end() <= end for start, end in spans)
+        for match in occurrences
+    ):
+        return True
     low = item.lower()
     # The item ends in a street word, such as "Fawcett Ave" or "Market St".
     if low.split()[-1].strip(".,") in STREET_WORDS:

@@ -61,9 +61,83 @@ def digit_tokens(text):
     return [t.strip(".,;:!?()\"'") for t in re.findall(r"\S*\d\S*", text)]
 
 
+# Words used only to tell English and Spanish apart. Street words (street, calle, avenida...)
+# are left out on purpose: "Calle Real" in an English message or "Pine Street" in a Spanish
+# message must not decide the language.
+EN_HINT_WORDS = ENGLISH_WORDS | {"on", "at", "in", "for", "this", "that", "was", "were", "be",
+                                 "been", "with", "from", "by", "up", "out", "still", "isn't",
+                                 "can't", "won't", "don't", "a", "an", "we", "our", "will",
+                                 "broken", "behind", "since", "hurry", "wall", "trash", "fix"}
+ES_HINT_WORDS = {"el", "la", "los", "las", "del", "en", "un", "una", "unos", "unas", "hay", "es",
+                 "y", "mi", "mis", "su", "sus", "con", "muy", "grande", "lleva", "hace", "tiene",
+                 "tengo", "pero", "porque", "gracias", "favor", "ayuda", "días", "semana", "basura",
+                 "luz", "número", "teléfono", "usted", "será", "fue", "esta", "está", "hoyo",
+                 "bache", "coche", "carro", "acera", "vecino", "parque", "árbol", "agua"}
+EN_HINT_WORDS -= {"a"} | ES_HINT_WORDS  # "a" is a Spanish word too
+
+
+def hint_words(text):
+    return re.findall(r"[a-záéíóúñü']+", text.lower())
+
+
+def english_score(text):
+    return sum(w in EN_HINT_WORDS for w in hint_words(text))
+
+
+def spanish_score(text):
+    return sum(w in ES_HINT_WORDS for w in hint_words(text))
+
+
+def english_or_spanish(text):
+    """Counts English and Spanish words. Returns "English", "Spanish", or None if unclear."""
+    en, es = english_score(text), spanish_score(text)
+    if en >= 2 and en >= 2 * es:
+        return "English"
+    if es >= 2 and es >= 2 * en:
+        return "Spanish"
+    return None
+
+
+def normalize_language(name):
+    """Turns answers like "español", "es", "Spanish (Mexico)" or "Inglés" into one name."""
+    clean = name.strip().strip(".").strip()
+    low = clean.lower()
+    if low in ("en", "eng", "inglés", "ingles") or low.startswith("english"):
+        return "English"
+    if low in ("es", "spa", "español", "espanol", "castellano", "castilian") or low.startswith("spanish"):
+        return "Spanish"
+    return clean
+
+
+def is_english(language):
+    return normalize_language(language) == "English"
+
+
+def fix_language(language, message):
+    """The LLM often mixes up English and Spanish. The words of the message decide between them."""
+    language = normalize_language(language)
+    hint = english_or_spanish(message)
+    if language != "English" and (hint == "English" or looks_english(message)) and hint != "Spanish":
+        return "English"
+    if language == "English" and hint == "Spanish":
+        return "Spanish"
+    return language
+
+
+def good_english(text, source):
+    """True if `text` is a real English translation of the non-English `source`."""
+    if not text.strip() or text.strip() == source.strip():
+        return False
+    if english_or_spanish(text) == "Spanish" or has_cjk(text):
+        return False
+    return all(token in text for token in digit_tokens(source))
+
+
 def good_translation(text, language, source):
     """True if `text` looks like a real translation of `source` into `language`."""
-    if looks_english(text):
+    if looks_english(text) or english_or_spanish(text) == "English":
+        return False
+    if normalize_language(language) == "Spanish" and spanish_score(text) == 0:
         return False
     if has_cjk(text) and not any(name in language.lower() for name in CJK_LANGS):
         return False
@@ -177,25 +251,44 @@ def ask(task, message, required_keys, check=None):
 
 
 # [CHANGE 6] translate_inbound(): strip the language name, English override, checked back-translation
-def translate_inbound(message):
+def detect_and_translate(message):
+    """Finds the language of `message` and its English text. Returns (language, english)."""
+    def usable(answer):
+        language = fix_language(answer["language"], message)
+        return language == "English" or good_english(answer["text"], message)
+
     answer = ask(
         "Find the language and translate to English.",
         message,
-        ["language", "text"]
+        ["language", "text"],
+        check=usable
     )
 
-    language = answer["language"].strip()
+    # An English sentence with a foreign-looking street name is still English,
+    # and a Spanish sentence with an English street name is still Spanish.
+    language = fix_language(answer["language"], message)
 
-    # An English sentence with a foreign-looking street name is still English.
-    if not language.lower().startswith("en") and looks_english(message):
-        language = "English"
+    if language == "English":
+        return language, message
 
-    if language.lower().startswith("en"):
-        english = message
+    english = answer["text"]
+    if not good_english(english, message):
+        # The LLM kept the message in Spanish (or another language): ask only for the translation.
+        english = ask(
+            "Translate to English.",
+            message,
+            ["text"],
+            check=lambda a: good_english(a["text"], message)
+        )["text"]
+    return language, english
+
+
+def translate_inbound(message):
+    language, english = detect_and_translate(message)
+
+    if language == "English":
         back_translation = None
     else:
-        english = answer["text"]
-
         back_answer = ask(
             "Translate to " + language + ".",
             english,
@@ -214,7 +307,8 @@ def translate_inbound(message):
 
 # [CHANGE 7] translate_reply(): checked translation
 def translate_reply(reply, language):
-    if language.lower().startswith("en"):
+    language = normalize_language(language)
+    if language == "English":
         translated_reply = reply
     else:
         answer = ask(

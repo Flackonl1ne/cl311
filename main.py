@@ -20,7 +20,8 @@ from collections import Counter
 
 import ollama
 
-from llm.language import ask
+from llm.details import stated_landmark
+from llm.language import detect_and_translate
 from llm.privacy import EMAIL_PATTERN, PHONE_PATTERN
 from llm.reply import (
     add_missing_note,
@@ -28,7 +29,8 @@ from llm.reply import (
     general_reply,
     location_is_missing,
     privacy_reply,
-    ticket_acknowledgment,
+    recorded_policy,
+    service_scope_reply,
 )
 from llm.special_cases import classify_message
 from ticket_store import (
@@ -148,9 +150,7 @@ def translate_message(message):
     """Reuse the Phase 1 translator without the interactive back-translation."""
     if not message.strip():
         return {"language": "English", "english": ""}
-    result = ask("Find the language and translate to English.", message, ["language", "text"])
-    language = result["language"].strip()
-    english = message if language.lower() in ("english", "en") else result["text"]
+    language, english = detect_and_translate(message)
     return {"language": language, "english": english}
 
 
@@ -181,7 +181,7 @@ def _prepare_city_ticket(tickets, text):
     routed = _model_step("Department routing", sort_report, text) or {}
     details = _model_step("Problem details", extract_details, text) or {}
     if location_is_missing(details.get("location")):
-        details["location"] = None
+        details["location"] = stated_landmark(text)
 
     duplicate_id = None
     if routed.get("team") and details["location"]:
@@ -208,6 +208,8 @@ def _reply_for(ticket, text, kind, missing, already_reported, reported_at):
         "team": ticket["team"],
         "location": ticket["location"],
         "text": text,
+        "crew_needs": ticket.get("crew_needs"),
+        "recorded_policy": recorded_policy(ticket["team"], first_report.get("reply")),
         "opened_at": first_report.get("time"),
         "reported_at": reported_at,
     }
@@ -216,10 +218,9 @@ def _reply_for(ticket, text, kind, missing, already_reported, reported_at):
     if kind in ("out_of_scope", "city_question"):
         reply = _model_step("City information reply", general_reply, view,
                             city_question=kind == "city_question")
-        return reply or general_reply(view)
+        return reply or service_scope_reply(view, out_of_scope=kind == "out_of_scope")
     if kind is None:
-        return (f"{ticket_acknowledgment(view)} "
-                "I could not determine the next step for this message.")
+        return service_scope_reply(view)
     reply = _model_step("Service reply", write_reply, view, already_reported)
     reply = reply or fallback_reply(view, already_reported)
     if view["team"] is None and "problem" not in missing:
