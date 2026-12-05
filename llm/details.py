@@ -124,6 +124,29 @@ def extract_details(report):
     raise ValueError("Could not extract usable details from the report")
 
 
+NAMED_LANDMARK = re.compile(
+    r"\b(?i:at|in|near|by|inside|outside|beside)\s+"
+    r"(?P<name>(?:[A-Z][\w'’-]*[ \t]+){1,5}"
+    r"(?i:park|school|library|bridge|trail|community center|playground))\b"
+)
+BACKGROUND_LOCATION = re.compile(r"\b(?:i|we)\s+(?:live|work|used to live|used to work)\s*$", re.I)
+
+
+def named_landmark_spans(report):
+    """Find exact spans for landmark names introduced as locations."""
+    return [match.span("name") for match in NAMED_LANDMARK.finditer(report)]
+
+
+def stated_landmark(report):
+    """Recover one unambiguous landmark from the redacted report."""
+    places = {}
+    for match in NAMED_LANDMARK.finditer(report):
+        if not BACKGROUND_LOCATION.search(report[:match.start()]):
+            name = match["name"]
+            places.setdefault(name.casefold(), name)
+    return next(iter(places.values())) if len(places) == 1 else None
+
+
 if __name__ == "__main__":
     report = input("Report: ")
     result = extract_details(report)

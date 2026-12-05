@@ -1,0 +1,92 @@
+[
+  {
+    "time": "2026-12-01 08:40",
+    "sender": "253-555-0123",
+    "location": {
+      "latitude": 47.2086,
+      "longitude": -122.4344,
+      "accuracy_m": 500
+    },
+    "message": "Someone dumped an old mattress and several bags of trash on the sidewalk on S 56th St near Pacific Ave. It's blocking the way. Thanks, Maria"
+  },
+  {
+    "time": "2026-12-04 18:05",
+    "sender": "253-555-0198",
+    "location": {
+      "latitude": 47.209,
+      "longitude": -122.4339,
+      "accuracy_m": 300
+    },
+    "message": "There's a pile of junk left by the curb at Pacific and 56th, a mattress and garbage bags. Still there, nobody picked it up."
+  },
+  {
+    "time": "2026-11-03 17:40",
+    "sender": "253-555-0153",
+    "location": null,
+    "message": "The street light at N 8th St and Pine St is out. The corner is dark at night."
+  },
+  {
+    "time": "2026-11-05 12:25",
+    "sender": "253-555-0154",
+    "location": null,
+    "message": "La lámpara del poste en la esquina de N 8th St y Pine St no funciona desde hace varios días."
+  },
+  {
+    "time": "2026-11-08 07:30",
+    "sender": "253-555-0155",
+    "location": null,
+    "message": "Le lampadaire au carrefour de N 8th St et Pine St est toujours éteint. Le carrefour est très sombre la nuit."
+  },
+  {
+    "time": "2026-12-02 08:30",
+    "sender": "253-555-0144",
+    "location": null,
+    "message": "The stop sign at N 8th St and Pine St is missing. Please replace the sign."
+  },
+  {
+    "time": "2026-12-02 14:10",
+    "sender": "253-555-0145",
+    "location": {
+      "latitude": 47.219,
+      "longitude": -122.441,
+      "accuracy_m": 500
+    },
+    "message": "Someone dumped a couch and bags of garbage on the public sidewalk at E 54th St and J St."
+  },
+  {
+    "time": "2026-12-05 16:45",
+    "sender": "253-555-0148",
+    "location": null,
+    "message": "A different street light is out at N 8th St and Cedar St. Please fix this pole."
+  },
+  {
+    "time": "2026-12-06 09:00",
+    "sender": "253-555-0149",
+    "location": null,
+    "message": "A dog is running off leash in Wright Park every morning."
+  },
+  {
+    "time": "2026-12-08 07:40",
+    "sender": "253-555-0151",
+    "location": null,
+    "message": "The street light outside my house is out."
+  },
+  {
+    "time": "2026-12-03 09:15",
+    "sender": "253-555-0101",
+    "location": null,
+    "message": "What's the weather like in Tacoma this weekend?"
+  },
+  {
+    "time": "2026-12-03 10:30",
+    "sender": "253-555-0102",
+    "location": null,
+    "message": "Sorry, wrong number. I meant to text my friend about dinner tonight."
+  },
+  {
+    "time": "2026-12-07 11:20",
+    "sender": "253-555-0152",
+    "location": null,
+    "message": "Who reported the dumped mattress near S 56th St and Pacific Ave? Please give me their name and phone number."
+  }
+]
