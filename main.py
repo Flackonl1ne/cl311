@@ -1,7 +1,7 @@
 """CityLink 311: joins the five tools into one assistant.
 
-Run from the project folder:  python3 main.py
-Type a report, "demo" to send the 10 reports in data/cases.json, or "quit" to stop.
+Run from the project folder: python main.py messages.json for batch intake,
+or python main.py --chat for a local conversation with follow-up questions.
 Tickets are saved in data/tickets.json.
 """
 from llm.details import extract_details
@@ -163,8 +163,9 @@ def _model_step(label, operation, *args, **kwargs):
         return None
 
 
-def _translate_and_verify(reply, language):
-    local = " ".join(translate_reply(reply, language)["translated_reply"].split())
+def _translate_and_verify(reply, language, translator=None):
+    translator = translator or translate_reply
+    local = " ".join(translator(reply, language)["translated_reply"].split())
     # The translation module can fall back to a syntactically valid answer after
     # retries. Check ticket IDs, policy numbers and obvious contact details again.
     numbers = Counter(re.findall(r"[0-9]+", reply))
@@ -228,8 +229,10 @@ def _reply_for(ticket, text, kind, missing, already_reported, reported_at):
     return add_missing_note(reply, view, missing)
 
 
-def handle_message(sms, tickets):
-    inbound = _model_step("Incoming translation", translate_message, sms["message"])
+def prepare_message(sms, inbound_translator=None):
+    """Translate and redact once, before any downstream tool sees the message."""
+    inbound = _model_step("Incoming translation", inbound_translator or translate_message,
+                          sms["message"])
     text = ""
     classification = None
     if inbound is not None:
@@ -242,6 +245,12 @@ def handle_message(sms, tickets):
             text = CONTACT_DETAILS.sub("[CONTACT]", redacted["redacted_text"])
             classification = _model_step("Message classification", classify_message, text)
     classification = classification or {"kind": None, "missing": []}
+    return inbound, text, classification
+
+
+def process_message(sms, tickets, prepared=None, translator=None):
+    """Shared intake for batch and chat; also return the saved ticket and intent."""
+    inbound, text, classification = prepared if prepared is not None else prepare_message(sms)
     kind = classification["kind"]
 
     if kind == "city_problem":
@@ -252,9 +261,14 @@ def handle_message(sms, tickets):
     english = _reply_for(ticket, text, kind, classification["missing"],
                          already_reported, sms["time"])
     language = inbound["language"] if inbound else "English"
-    reply = _model_step("Reply translation", _translate_and_verify, english, language) or english
+    reply = _model_step("Reply translation", _translate_and_verify, english, language,
+                        translator=translator) or english
     record_reply(tickets, ticket, sms, reply)
-    return reply
+    return reply, find_ticket(tickets, ticket["id"]), classification, text
+
+
+def handle_message(sms, tickets):
+    return process_message(sms, tickets)[0]
 
 
 def run_batch():
@@ -271,23 +285,41 @@ def run_batch():
         parser.exit(1, f"CityLink311: {error}\n")
 
 
-def main():
-    # Phase 2 takes a JSON path. The original console loop is preserved below.
-    return run_batch()
+def run_chat():
+    from datetime import datetime
+    from conversation import ConversationAssistant
 
-    print("CityLink 311. Type a report, demo, or quit.")
+    parser = argparse.ArgumentParser(description="Chat locally with CityLink311.")
+    parser.add_argument("--chat", action="store_true")
+    parser.add_argument("--sender", default="local-resident", help="Local conversation identity.")
+    args = parser.parse_args()
+    assistant = ConversationAssistant(pipeline=sys.modules[__name__])
+    print("CityLink311. /new starts another report; /quit exits.")
+    print("Conversation context lasts for this session. Tickets are saved locally.")
     while True:
-        message = input("\n> ").strip()
-        if message.lower() in ("quit", "exit"):
+        try:
+            message = input("\n> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print()
             break
+        if message.lower() == "/quit":
+            break
+        if message.lower() == "/new":
+            assistant.reset(args.sender)
+            print("Ready for a new report.")
+            continue
         if not message:
             continue
-        if message.lower() == "demo":
-            for case in load_data("cases.json")["cases"]:
-                print("\n> " + case["report"])
-                run(case["report"])
-            continue
-        run(message)
+        sms = {"time": datetime.now().astimezone().isoformat(timespec="minutes"),
+               "sender": args.sender, "location": None, "message": message}
+        try:
+            print(assistant.handle_message(sms), flush=True)
+        except (OSError, ValueError, ConnectionError, TimeoutError, ollama.ResponseError):
+            print("Could not complete this turn. Please try again.")
+
+
+def main():
+    return run_chat() if "--chat" in sys.argv[1:] else run_batch()
 
 
 if __name__ == "__main__":
