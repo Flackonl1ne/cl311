@@ -1,4 +1,4 @@
-"""Read the Phase 2 SMS format and persist tickets after each completed reply."""
+"""Read SMS input and persist reports and conversational follow-ups atomically."""
 import json
 import os
 import re
@@ -123,3 +123,27 @@ def save_tickets(tickets):
     finally:
         if temporary_path is not None:
             temporary_path.unlink(missing_ok=True)
+
+
+def record_follow_up(tickets, ticket, report_index, sms, reply):
+    """Attach a conversation turn to its original report without counting a new report."""
+    reports = list(ticket["reports"])
+    original = reports[report_index]
+    if original["sender"] != sms["sender"]:
+        raise ValueError("A follow-up must belong to the original sender.")
+    reports[report_index] = {
+        **original,
+        "follow_ups": [*original.get("follow_ups", []),
+                       {**{key: sms[key] for key in SMS_FIELDS}, "reply": reply}],
+    }
+    updated = {**ticket, "reports": reports, "report_count": len(reports)}
+    next_tickets = list(tickets)
+    for index, existing in enumerate(next_tickets):
+        if existing["id"] == updated["id"]:
+            next_tickets[index] = updated
+            break
+    else:
+        raise ValueError("The conversation ticket no longer exists.")
+    save_tickets(next_tickets)
+    tickets[:] = next_tickets
+    return updated
