@@ -116,12 +116,12 @@ GENERAL_PREFIXES = (
     "Tacoma FIRST 311 is the best way ",
 )
 VAGUE_LOCATION = re.compile(
-    r"(?:(?:at|on|in|near|by|beside|behind|outside|across from|next to|around|the|a|an|"
+    r"(?:(?:at|on|in front of|front of|out front of|in|near|by|beside|behind|outside|across from|next to|around|the|a|an|"
     r"my|our|their|this|that|your)\s+)*"
     r"(?:house|home|apartment(?: building)?|building|property|yard|driveway|"
     r"neighbou?rhood|street|road|corner|intersection|sidewalk|park|school|library|"
     r"bus stop|bridge|alley|street\s*light|utility pole|there|here|somewhere|"
-    r"unknown|none|null|\[(?:name|phone|email)\])",
+    r"front of|front|back of|back|unknown|none|null|\[(?:name|phone|email)\])",
     re.I,
 )
 
