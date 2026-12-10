@@ -85,6 +85,9 @@ def chat_inbound(text):
 def chat_reply(reply, language):
     """Present verified facts through chat without allowing new service claims."""
     payload = {"language": language, "approved_reply": reply}
+    dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", reply)
+    if dates:
+        payload["unchanged_dates"] = dates
     if language.lower().startswith("spanish"):
         payload["glossary"] = {"street light": "luz de alumbrado público",
                                "traffic signal": "semáforo"}
@@ -93,7 +96,9 @@ def chat_reply(reply, language):
         "in the requested language. If the language is English, copy the approved reply "
         "exactly. Otherwise translate faithfully. Do not add or omit facts, questions, "
         "names, numbers, dates, ticket IDs, or URLs. Keep all Arabic digits exactly; "
-        "do not spell numbers out. Never add personal details. "
+        "do not spell numbers out. Copy every date exactly in YYYY-MM-DD format: "
+        "2026-12-17 must stay 2026-12-17, not '17 de diciembre de 2026'. "
+        "Never add personal details. "
         "Use the glossary if supplied. Translate every follow-up question too. "
         "Return exactly {\"translated_reply\": \"...\"}.",
         json.dumps(payload, ensure_ascii=False),

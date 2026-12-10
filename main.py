@@ -165,17 +165,24 @@ def _model_step(label, operation, *args, **kwargs):
 
 def _translate_and_verify(reply, language, translator=None):
     translator = translator or translate_reply
-    local = " ".join(translator(reply, language)["translated_reply"].split())
     # The translation module can fall back to a syntactically valid answer after
     # retries. Check ticket IDs, policy numbers and obvious contact details again.
     numbers = Counter(re.findall(r"[0-9]+", reply))
-    if (not local or Counter(re.findall(r"[0-9]+", local)) != numbers
-            or TICKET_ID.findall(local) != TICKET_ID.findall(reply)
-            or any(url not in local for url in re.findall(r"tacoma\.gov/[0-9]+", reply))
-            or CONTACT_DETAILS.search(local) or REDACTION_MARKER.search(local)
-            or (not language.lower().startswith("en") and local == reply)):
-        raise ValueError("The translated reply did not preserve the verified content.")
-    return local
+    dates = re.findall(r"\b\d{4}-\d{2}-\d{2}\b", reply)
+    for _ in range(3):
+        try:
+            local = " ".join(translator(reply, language)["translated_reply"].split())
+        except ValueError:
+            continue
+        if (not local or Counter(re.findall(r"[0-9]+", local)) != numbers
+                or re.findall(r"\b\d{4}-\d{2}-\d{2}\b", local) != dates
+                or TICKET_ID.findall(local) != TICKET_ID.findall(reply)
+                or any(url not in local for url in re.findall(r"tacoma\.gov/[0-9]+", reply))
+                or CONTACT_DETAILS.search(local) or REDACTION_MARKER.search(local)
+                or (not language.lower().startswith("en") and local == reply)):
+            continue
+        return local
+    raise ValueError("The translated reply did not preserve the verified content.")
 
 
 def _prepare_city_ticket(tickets, text):

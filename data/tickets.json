@@ -189,31 +189,5 @@
         "reply": "Thank you. Your ticket number is T-0010. Reports about a street light that is out go to Public Works. The estimated completion time is 10 business days. To help the crew, please provide the street address or nearest cross streets."
       }
     ]
-  },
-  {
-    "id": "T-0011",
-    "team": "public_works",
-    "location": "3rd and pine st",
-    "when": null,
-    "crew_needs": "pothole repair",
-    "report_count": 1,
-    "reports": [
-      {
-        "time": "2026-12-10T12:00:10-08:00",
-        "sender": "253-555-0160",
-        "location": null,
-        "message": "there's a pothole on the street",
-        "reply": "Thank you. Your ticket number is T-0011. Reports about potholes and street repair go to Public Works. The estimated completion time is 5 business days. To help the crew, please provide the street address or nearest cross streets.",
-        "follow_ups": [
-          {
-            "time": "2026-12-10T12:00:30-08:00",
-            "sender": "253-555-0160",
-            "location": null,
-            "message": "at 3rd and pine st.",
-            "reply": "Thank you. Your additional information was saved to ticket T-0011. Reports about potholes and street repair go to Public Works. The estimated completion time is 5 business days. The estimated completion date is 2026-12-17."
-          }
-        ]
-      }
-    ]
   }
 ]
