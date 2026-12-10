@@ -246,5 +246,118 @@ class ChatContractTests(unittest.TestCase):
                                        translator=lambda *_: {"translated_reply": "Ticket T-0002: 5 días."})
 
 
+class WebIntegrationTests(unittest.TestCase):
+    def setUp(self):
+        # Reuse the deterministic LLM fixtures, but exercise the real HTTP and store.
+        ConversationTests.setUp(self)
+        from threading import Thread
+        model = patch.object(main.ollama, "Client")
+        self.model = model.start()
+        self.addCleanup(model.stop)
+        self.server = main.create_web_server(port=0)
+        self.thread = Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.stop_server)
+        self.session = None
+        status, initial = self.request("/api/session", {})
+        self.assertEqual(status, 200)
+        self.session = initial["session"]
+        self.samples = initial["tickets"]
+
+    def stop_server(self):
+        self.server.shutdown()
+        self.thread.join()
+        self.server.server_close()
+
+    def request(self, path, data=None, headers=None):
+        from urllib.error import HTTPError
+        from urllib.request import Request, urlopen
+        body = None if data is None else json.dumps(data).encode()
+        request = Request(f"http://127.0.0.1:{self.server.server_port}" + path, data=body,
+                          headers={"Content-Type": "application/json",
+                                   "X-Demo-Session": self.session or "", **(headers or {})})
+        try:
+            response = urlopen(request, timeout=10)
+        except HTTPError as error:
+            response = error
+        with response:
+            return response.status, json.loads(response.read())
+
+    def chat(self, message):
+        status, result = self.request("/api/chat", {"sender": "resident-a", "message": message})
+        self.assertEqual(status, 200, result)
+        return result
+
+    def test_initial_samples_are_the_only_persisted_tickets(self):
+        self.assertEqual(len(self.samples), 10)
+        self.assertEqual(sum(t["report_count"] for t in self.samples), 13)
+        self.assertEqual(json.loads(self.path.read_text()), self.samples)
+        status, result = self.request("/api/tickets")
+        self.assertEqual(status, 200)
+        self.assertEqual(result["tickets"], self.samples)
+
+    def test_http_chat_follow_up_and_staff_store_stay_in_sync(self):
+        first = self.chat("The street light outside my house is out.")
+        self.assertEqual(first["ticket_id"], "T-0011")
+        self.assertIn("location", first["pending"]["missing"])
+        follow = self.chat("At N 8th St and Pine St.")
+        self.assertEqual(follow["ticket_id"], first["ticket_id"])
+        self.assertIsNone(follow["pending"])
+        ticket = follow["tickets"][-1]
+        self.assertEqual(ticket["report_count"], 1)
+        self.assertEqual(ticket["location"], "N 8th St and Pine St")
+        self.assertEqual(ticket["reports"][0]["follow_ups"][0]["reply"], follow["reply"])
+        self.assertEqual(self.request("/api/tickets")[1]["tickets"], follow["tickets"])
+        self.assertEqual(json.loads(self.path.read_text()), follow["tickets"])
+
+    def test_duplicate_adds_report_to_existing_sample(self):
+        self.mocks[6].return_value = {"duplicate_of": "T-0001"}
+        result = self.chat("The street light at N 8th St and Pine St is out.")
+        self.assertEqual(result["ticket_id"], "T-0001")
+        self.assertEqual(len(result["tickets"]), 10)
+        self.assertEqual(result["tickets"][0]["report_count"], 4)
+
+    def test_new_report_resets_context_without_deleting_tickets(self):
+        self.chat("The street light is out.")
+        self.assertEqual(self.request("/api/new", {"sender": "resident-a"})[0], 200)
+        result = self.chat("A pothole at N 8th St and Pine St.")
+        self.assertEqual(result["ticket_id"], "T-0012")
+        self.assertEqual(len(result["tickets"]), 12)
+
+    def test_reload_restores_samples_and_rejects_old_session(self):
+        self.chat("The street light is out.")
+        status, result = self.request("/api/session", {})
+        self.assertEqual(status, 200)
+        self.assertEqual(result["tickets"], self.samples)
+        self.assertEqual(json.loads(self.path.read_text()), self.samples)
+        self.assertEqual(self.request("/api/tickets")[0], 409)
+        self.session = result["session"]
+        result = self.chat("At N 8th St and Pine St.")
+        self.assertEqual(result["ticket_id"], "T-0011")
+        self.assertNotIn("follow_ups", result["tickets"][-1]["reports"][0])
+
+    def test_disconnected_model_does_not_create_a_fake_ticket(self):
+        self.model.return_value.show.side_effect = ConnectionError("offline")
+        status, result = self.request("/api/chat", {"sender": "resident-a", "message": "A pothole."})
+        self.assertEqual(status, 503)
+        self.assertIn("Ollama", result["error"])
+        self.assertEqual(json.loads(self.path.read_text()), self.samples)
+
+    def test_invalid_input_and_foreign_origin_do_not_change_tickets(self):
+        for data in ({"sender": "resident-a", "message": ""},
+                     {"sender": "resident-a", "message": 12},
+                     {"sender": "resident-a", "message": "x" * 4001}, []):
+            self.assertEqual(self.request("/api/chat", data)[0], 400)
+        self.assertEqual(self.request("/api/session", {}, {"Origin": "http://example.com"})[0], 403)
+        self.assertEqual(json.loads(self.path.read_text()), self.samples)
+
+    def test_private_request_keeps_pending_report_unchanged(self):
+        first = self.chat("The street light is out.")
+        result = self.chat("Who reported this?")
+        self.assertIn("cannot share", result["reply"])
+        self.assertEqual(result["pending"], first["pending"])
+        self.assertEqual(result["tickets"][-2], first["tickets"][-1])
+
+
 if __name__ == "__main__":
     unittest.main()

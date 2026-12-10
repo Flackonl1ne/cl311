@@ -11,6 +11,7 @@ class ConversationAssistant:
         self.pipeline = pipeline
         self.tickets = load_tickets() if tickets is None else tickets
         self.pending = {}
+        self.last_ticket_id = None
 
     def reset(self, sender):
         self.pending.pop(sender, None)
@@ -61,6 +62,7 @@ class ConversationAssistant:
         if classification["kind"] == "city_problem":
             self._remember(sms["sender"], ticket, len(ticket["reports"]) - 1,
                            text, classification)
+        self.last_ticket_id = ticket["id"]
         # An unrelated question or refusal does not discard the pending report.
         return reply
 
@@ -100,4 +102,5 @@ class ConversationAssistant:
                               inbound["language"], translator=chat_reply) or english
         updated = record_follow_up(self.tickets, updated, state["report_index"], sms, reply)
         self._remember(sms["sender"], updated, state["report_index"], combined, classification)
+        self.last_ticket_id = updated["id"]
         return reply

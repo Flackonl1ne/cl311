@@ -318,7 +318,148 @@ def run_chat():
             print("Could not complete this turn. Please try again.")
 
 
+def create_web_server(host="127.0.0.1", port=8000):
+    """Serve the existing page and one shared, resettable local demo store."""
+    import copy
+    import json
+    from datetime import datetime
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+    from pathlib import Path
+    from threading import Lock
+    from uuid import uuid4
+
+    import httpx
+
+    from conversation import ConversationAssistant
+    from ticket_store import save_tickets
+
+    root = Path(__file__).resolve().parent
+    samples = json.loads((root / "data" / "sample_tickets.json").read_text(encoding="utf-8"))
+    assistant = ConversationAssistant(tickets=copy.deepcopy(samples), pipeline=sys.modules[__name__])
+    lock = Lock()
+    session = None
+
+    class Handler(BaseHTTPRequestHandler):
+        def respond(self, status, payload):
+            body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def current_session(self):
+            if session is None or self.headers.get("X-Demo-Session") != session:
+                self.respond(409, {"error": "This demo was reset in another page. Reload to start again."})
+                return False
+            return True
+
+        def do_GET(self):
+            if self.path in ("/", "/frontend/index.html"):
+                body = (root / "frontend" / "index.html").read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            elif self.path == "/api/tickets":
+                with lock:
+                    if self.current_session():
+                        self.respond(200, {"tickets": assistant.tickets})
+            else:
+                self.respond(404, {"error": "Not found."})
+
+        def do_POST(self):
+            nonlocal session
+            # Only the locally served page may mutate this demo's ticket store.
+            origin = self.headers.get("Origin")
+            if origin and origin != "http://" + self.headers.get("Host", ""):
+                self.respond(403, {"error": "Open this page from the local CityLink311 server."})
+                return
+            if self.path not in ("/api/session", "/api/chat", "/api/new"):
+                self.respond(404, {"error": "Not found."})
+                return
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+                if not 0 < size <= 16384:
+                    raise ValueError("Request body must be 1–16384 bytes.")
+                data = json.loads(self.rfile.read(size))
+                if not isinstance(data, dict):
+                    raise ValueError("Expected a JSON object.")
+                if self.path != "/api/session":
+                    sender = data.get("sender")
+                    if not isinstance(sender, str) or not 0 < len(sender.strip()) <= 100:
+                        raise ValueError("Enter a sender of 1–100 characters.")
+                    if self.path == "/api/chat":
+                        message = data.get("message")
+                        if not isinstance(message, str) or not 0 < len(message.strip()) <= 4000:
+                            raise ValueError("Enter a message of 1–4000 characters.")
+            except (ValueError, UnicodeDecodeError) as error:
+                self.respond(400, {"error": str(error) if not isinstance(error, json.JSONDecodeError)
+                                   else "Invalid JSON."})
+                return
+
+            with lock:
+                if self.path != "/api/session" and not self.current_session():
+                    return
+                try:
+                    if self.path == "/api/session":
+                        tickets = copy.deepcopy(samples)
+                        save_tickets(tickets)
+                        assistant.tickets[:] = tickets
+                        assistant.pending.clear()
+                        assistant.last_ticket_id = None
+                        session = uuid4().hex
+                        self.respond(200, {"session": session, "tickets": assistant.tickets})
+                    elif self.path == "/api/new":
+                        assistant.reset(sender)
+                        self.respond(200, {"ok": True})
+                    else:
+                        # Do not present a disconnected fallback as a successful LLM turn.
+                        try:
+                            ollama.Client(timeout=5).show("llama3.2")
+                        except (ConnectionError, ollama.ResponseError, httpx.HTTPError):
+                            self.respond(503, {"error": "The language model is unavailable. Start Ollama and install llama3.2, then retry."})
+                            return
+                        sms = {"time": datetime.now().astimezone().isoformat(timespec="seconds"),
+                               "sender": sender, "location": None, "message": message}
+                        reply = assistant.handle_message(sms)
+                        self.respond(200, {"reply": reply, "ticket_id": assistant.last_ticket_id,
+                                           "pending": assistant.pending.get(sender),
+                                           "tickets": assistant.tickets})
+                except OSError:
+                    self.respond(500, {"error": "Could not save the ticket. Check the local ticket file and retry."})
+                except (ValueError, ConnectionError, TimeoutError, ollama.ResponseError, httpx.HTTPError):
+                    self.respond(502, {"error": "Could not complete this conversation turn. Please retry."})
+
+        def log_message(self, format, *args):
+            # Log route/status only, never resident text or sender details.
+            print("CityLink311:", format % args, file=sys.stderr)
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def run_web():
+    parser = argparse.ArgumentParser(description="Run the integrated local CityLink311 demo.")
+    parser.add_argument("--web", action="store_true")
+    parser.add_argument("--port", type=int, default=8000)
+    args = parser.parse_args()
+    server = create_web_server(port=args.port)
+    print(f"CityLink311: http://127.0.0.1:{server.server_port}", flush=True)
+    print("Opening or reloading the page resets the shared demo to sample tickets.", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+
+
 def main():
+    if "--web" in sys.argv[1:]:
+        return run_web()
     return run_chat() if "--chat" in sys.argv[1:] else run_batch()
 
 

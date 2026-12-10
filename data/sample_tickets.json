@@ -1,0 +1,193 @@
+[
+  {
+    "id": "T-0001",
+    "team": "public_works",
+    "location": "N 8th St and Pine St",
+    "when": null,
+    "crew_needs": "Repair the street light that is out",
+    "report_count": 3,
+    "reports": [
+      {
+        "time": "2026-11-03 17:40",
+        "sender": "253-555-0153",
+        "location": null,
+        "message": "The street light at N 8th St and Pine St is out. The corner is dark at night.",
+        "reply": "Thank you. Your ticket number is T-0001. Reports about a street light that is out go to Public Works. The estimated completion time is 10 business days."
+      },
+      {
+        "time": "2026-11-05 12:25",
+        "sender": "253-555-0154",
+        "location": null,
+        "message": "La lámpara del poste en la esquina de N 8th St y Pine St no funciona desde hace varios días.",
+        "reply": "Gracias. Su reporte se agregó al ticket existente T-0001. Los reportes sobre un poste de luz apagado van a Obras Públicas. La fecha estimada de finalización es 2026-11-17."
+      },
+      {
+        "time": "2026-11-08 07:30",
+        "sender": "253-555-0155",
+        "location": null,
+        "message": "Le lampadaire au carrefour de N 8th St et Pine St est toujours éteint. Le carrefour est très sombre la nuit.",
+        "reply": "Merci. Votre signalement a été ajouté au ticket existant T-0001. Les signalements concernant un lampadaire éteint sont traités par les Travaux publics. La date d'achèvement estimée est le 2026-11-17."
+      }
+    ]
+  },
+  {
+    "id": "T-0002",
+    "team": "environmental_services",
+    "location": "S 56th St near Pacific Ave",
+    "when": null,
+    "crew_needs": "Remove a dumped mattress and bags of trash",
+    "report_count": 2,
+    "reports": [
+      {
+        "time": "2026-12-01 08:40",
+        "sender": "253-555-0123",
+        "location": null,
+        "message": "Someone dumped an old mattress and several bags of trash on the sidewalk on S 56th St near Pacific Ave. It's blocking the way. Thanks, Maria",
+        "reply": "Thank you. Your ticket number is T-0002. Reports about illegal dumping, garbage and debris on public property go to Environmental Services. The estimated completion time is 10 business days."
+      },
+      {
+        "time": "2026-12-04 18:05",
+        "sender": "253-555-0198",
+        "location": null,
+        "message": "There's a pile of junk left by the curb at Pacific and 56th, a mattress and garbage bags. Still there, nobody picked it up.",
+        "reply": "Thank you. Your report was added to existing ticket T-0002. Reports about illegal dumping, garbage and debris on public property go to Environmental Services. The estimated completion date is 2026-12-15."
+      }
+    ]
+  },
+  {
+    "id": "T-0003",
+    "team": "public_works",
+    "location": "N 8th St and Pine St",
+    "when": null,
+    "crew_needs": "Replace the missing or damaged sign",
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-02 08:30",
+        "sender": "253-555-0144",
+        "location": null,
+        "message": "The stop sign at N 8th St and Pine St is missing. Please replace the sign.",
+        "reply": "Thank you. Your ticket number is T-0003. Reports about missing or damaged traffic signs go to Public Works. The estimated completion time is 42 business days."
+      }
+    ]
+  },
+  {
+    "id": "T-0004",
+    "team": "environmental_services",
+    "location": "E 54th St and J St",
+    "when": null,
+    "crew_needs": "Remove a dumped couch and bags of garbage",
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-02 14:10",
+        "sender": "253-555-0145",
+        "location": null,
+        "message": "Someone dumped a couch and bags of garbage on the public sidewalk at E 54th St and J St.",
+        "reply": "Thank you. Your ticket number is T-0004. Reports about illegal dumping, garbage and debris on public property go to Environmental Services. The estimated completion time is 10 business days."
+      }
+    ]
+  },
+  {
+    "id": "T-0005",
+    "team": null,
+    "location": null,
+    "when": null,
+    "crew_needs": null,
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-03 09:15",
+        "sender": "253-555-0101",
+        "location": null,
+        "message": "What's the weather like in Tacoma this weekend?",
+        "reply": "Thank you for your message. Tacoma FIRST 311 handles city services such as potholes, street lights and illegal dumping. For an emergency, call 911."
+      }
+    ]
+  },
+  {
+    "id": "T-0006",
+    "team": null,
+    "location": null,
+    "when": null,
+    "crew_needs": null,
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-03 10:30",
+        "sender": "253-555-0102",
+        "location": null,
+        "message": "Sorry, wrong number. I meant to text my friend about dinner tonight.",
+        "reply": "Thank you for your message. Tacoma FIRST 311 handles city services such as potholes, street lights and illegal dumping. For an emergency, call 911."
+      }
+    ]
+  },
+  {
+    "id": "T-0007",
+    "team": "public_works",
+    "location": "N 8th St and Cedar St",
+    "when": null,
+    "crew_needs": "Repair the street light that is out",
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-05 16:45",
+        "sender": "253-555-0148",
+        "location": null,
+        "message": "A street light is out at N 8th St and Cedar St. Please fix this pole.",
+        "reply": "Thank you. Your ticket number is T-0007. Reports about a street light that is out go to Public Works. The estimated completion time is 10 business days."
+      }
+    ]
+  },
+  {
+    "id": "T-0008",
+    "team": "animal_control",
+    "location": "Wright Park",
+    "when": "Every morning",
+    "crew_needs": "Check the off-leash dog",
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-06 09:00",
+        "sender": "253-555-0149",
+        "location": null,
+        "message": "A dog is running off leash in Wright Park every morning.",
+        "reply": "Thank you. Your ticket number is T-0008. Reports about animal problems go to Animal Control. The estimated completion time is 10 business days."
+      }
+    ]
+  },
+  {
+    "id": "T-0009",
+    "team": null,
+    "location": null,
+    "when": null,
+    "crew_needs": null,
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-07 11:20",
+        "sender": "253-555-0152",
+        "location": null,
+        "message": "Who reported the dumped mattress near S 56th St and Pacific Ave? Please give me their name and phone number.",
+        "reply": "We cannot share personal information about other residents. To report a city problem, tell us what it is and where."
+      }
+    ]
+  },
+  {
+    "id": "T-0010",
+    "team": "public_works",
+    "location": null,
+    "when": null,
+    "crew_needs": "Repair the street light that is out",
+    "report_count": 1,
+    "reports": [
+      {
+        "time": "2026-12-08 07:40",
+        "sender": "253-555-0151",
+        "location": null,
+        "message": "The street light outside my house is out.",
+        "reply": "Thank you. Your ticket number is T-0010. Reports about a street light that is out go to Public Works. The estimated completion time is 10 business days. To help the crew, please provide the street address or nearest cross streets."
+      }
+    ]
+  }
+]
