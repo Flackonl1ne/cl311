@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CityLink311 prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain civic product, calm and exact.
+   IDEA: the shipped app itself, resident phone and staff console side by side.
+   PICTURE: a live phone chat; a working ticket table.
+   COLOUR/TYPE: white cards, navy #0F1B2D sidebar, city blue #2563EB, amber for "still needed"; Inter.
+   LAYOUT: top switcher, then one view; stacks below 900px. */
+:root{color-scheme:light dark;--bg:light-dark(#F5F6F8,#0E131B);--card:light-dark(#fff,#161D28);--ink:light-dark(#111827,#E8ECF2);--muted:light-dark(#6B7280,#9AA4B2);--faint:light-dark(#9CA3AF,#6B7584);--line:light-dark(#E2E5EA,#263042);--soft:light-dark(#F9FAFB,#1B2331);--blue:#2563EB;--bluebg:light-dark(#EEF3FE,#17264A);--amber:light-dark(#B45309,#F5B14A);--amberbg:light-dark(#FEF3C7,#3A2A0C);--green:light-dark(#0E9F6E,#34D399);--greenbg:light-dark(#ECFDF5,#0E2C22);--bot:light-dark(#F1F3F6,#212A38);--navy:#0F1B2D}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding:12px max(3vw,16px);background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px}
+.logo{width:32px;height:32px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700}
+.seg{display:flex;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:3px}
+.seg a{padding:8px 14px;border-radius:7px;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;min-height:38px;display:flex;align-items:center}
+.seg a.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+.note{margin-left:auto;font-size:12px;color:var(--muted)}
+</style>
+<header class="top">
+  <div class="brand"><span class="logo">311</span>CityLink311</div>
+  <nav class="seg" aria-label="Choose a side">
+    <a href="#resident" id="tabR">Resident phone</a>
+    <a href="#tickets" id="tabS">Staff console</a>
+  </nav>
+  <span class="note">Prototype with sample data. Replies are simulated in the browser from the 311 policy; the language model is not connected.</span>
+</header>
+
+<style>
+.res{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:40px;max-width:1120px;margin:0 auto;padding:32px max(3vw,16px)}
+.phone{width:390px;max-width:100%;height:780px;border:10px solid #111827;border-radius:46px;background:var(--bg);overflow:hidden;display:flex;flex-direction:column;justify-self:center;box-shadow:0 24px 60px #0f172a33}
+.ph-head{background:var(--card);padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.ph-head b{display:block;font-size:15px}.ph-head small{color:var(--muted);font-size:11px}
+.call{margin-left:auto;background:#FDECEC;color:#DC2626;font-weight:700;font-size:12px;border-radius:14px;padding:5px 12px}
+.tk{margin:10px 10px 0;padding:10px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:12px}
+.tk.ok{background:var(--greenbg);border-color:#A7F3D0}
+.tk .row{display:flex;align-items:center;gap:8px}.tk .id{font-size:17px;font-weight:700}
+.tk .chip{margin-left:auto;border-radius:12px;padding:2px 10px;font-weight:700;font-size:11px}
+.tk .need{color:var(--amber);font-weight:600}
+.chat{flex:1;overflow-y:auto;padding:12px 12px 6px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:9px 13px;border-radius:16px;font-size:14px;line-height:1.45;white-space:pre-wrap}
+.msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:5px}
+.msg.b{align-self:flex-start;background:var(--bot);border-bottom-left-radius:5px}
+.msg .ask{display:block;margin-top:6px;padding-left:9px;border-left:3px solid var(--amber);color:var(--amber);font-weight:600}
+.msg.sys{align-self:center;background:none;color:var(--faint);font-size:11px;font-weight:600;padding:2px}
+.typing{align-self:flex-start;background:var(--bot);border-radius:16px;padding:10px 14px;display:flex;gap:4px}
+.typing i{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:blink 1s infinite}
+.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+@keyframes blink{50%{opacity:.25}}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 12px 18px;background:var(--card);border-top:1px solid var(--line)}
+.bar input{flex:1;height:44px;border-radius:22px;border:1px solid var(--line);background:var(--card);padding:0 16px;font-size:16px}
+.rb{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:22px;line-height:1;flex:none}
+.rb.send{background:var(--blue);border-color:var(--blue);color:#fff;font-size:18px}
+.tips h2{font-size:28px;line-height:1.1;margin:8px 0 10px;text-wrap:balance}
+.tips p{color:var(--muted);margin:0 0 18px;max-width:60ch}
+.tips h3{font-size:13px;color:var(--muted);margin:22px 0 8px;font-weight:600}
+.try{display:flex;flex-direction:column;gap:8px}
+.try button{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px}
+.try button span{display:block;font-size:12px;color:var(--muted)}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.who input{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:0 12px;width:170px;font-size:16px}
+.golink{display:inline-flex;margin-top:18px;color:var(--blue);font-weight:600;text-decoration:none}
+@media(max-width:900px){.res{grid-template-columns:minmax(0,1fr);gap:28px}.phone{height:680px}}
+</style>
+<main id="vResident" class="res" hidden>
+  <div class="phone" aria-label="Resident phone">
+    <div class="ph-head"><span class="logo">311</span><div><b>CityLink311</b><small>Tacoma FIRST 311 assistant</small></div><span class="call">Call 911</span></div>
+    <div id="tkCard"></div>
+    <div class="chat" id="chat" aria-live="polite"></div>
+    <form class="bar" id="form">
+      <button type="button" class="rb" id="newBtn" title="Start a new report (/new)" aria-label="Start a new report">+</button>
+      <input id="inp" autocomplete="off" placeholder="Describe a problem…" aria-label="Message">
+      <button class="rb send" aria-label="Send">→</button>
+    </form>
+  </div>
+  <section class="tips">
+    <h2>Report a problem the way a resident would</h2>
+    <p>The first message creates a ticket straight away. If the crew still needs something, the same reply asks for it, and your answer is saved to that ticket. The + button starts a new report.</p>
+    <div class="who"><label for="phone">Sending from</label><input id="phone" value="253-555-0160"></div>
+    <h3>Try a conversation (click to fill the message box)</h3>
+    <div class="try" id="try"></div>
+    <a class="golink" href="#tickets">Open the staff console to see the tickets →</a>
+  </section>
+</main>
+
+<style>
+.staff{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 63px)}
+.side{background:var(--navy);color:#A7B4C8;padding:20px 12px;display:flex;flex-direction:column;gap:4px}
+.side a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:500;min-height:44px;display:flex;align-items:center}
+.side a.on{background:#1E3354;color:#fff;font-weight:600}
+.side small{margin-top:auto;padding:10px 14px;color:#8A9BB4;font-size:12px}
+.main{padding:26px clamp(16px,3vw,40px) 40px}
+.main h1{font-size:28px;margin:0;line-height:1.15}.sub{color:var(--muted);font-size:13px;margin:4px 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+.search{display:flex;align-items:center;gap:10px;padding:0 14px;height:46px;margin-bottom:14px}
+.search input{border:0;background:none;flex:1;font-size:16px;height:44px;outline:none}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px;color:var(--muted);font-size:14px}
+.tools select{height:40px;border:1px solid var(--line);border-radius:8px;background:var(--card);padding:0 10px}
+.sort{margin-left:auto;display:flex;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:3px}
+.sort button{border:0;background:none;padding:6px 12px;border-radius:6px;font-weight:600;color:var(--muted);font-size:13px;min-height:34px}
+.sort button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0002}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.02em;padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line)}
+td{padding:12px 16px;border-bottom:1px solid var(--line)}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td.n{text-align:right;width:90px}th.n{text-align:right}
+.tid{color:var(--blue);font-weight:600;white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:2px 10px;font-size:12px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.cnt{display:inline-block;min-width:28px;text-align:center;border-radius:11px;padding:1px 8px;font-weight:700}
+.cnt.hi{background:var(--amberbg);color:var(--amber)}
+.none{color:var(--faint)}
+.new{font-size:10px;font-weight:700;color:#fff;background:var(--green);border-radius:8px;padding:1px 6px;margin-left:6px}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 16px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--muted)}td.n{width:auto}}
+@media(max-width:900px){.staff{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;padding:8px 12px}.side small{display:none}}
+</style>
+<div id="vStaff" class="staff" hidden>
+  <nav class="side" aria-label="Staff console">
+    <a href="#tickets" id="nT">Tickets</a>
+    <a href="#dashboard" id="nD">Dashboard</a>
+    <small>Staff member · local demo</small>
+  </nav>
+  <div class="main">
+    <section id="pTickets">
+      <h1>Tickets</h1><p class="sub">Every saved ticket, including the ones created from the resident chat.</p>
+      <label class="card search"><span aria-hidden="true">⌕</span><input id="q" placeholder="Search by ticket ID or location, e.g. T-0002 or Pine St"></label>
+      <div class="tools">
+        <span id="count"></span>
+        <label>Department <select id="dept"></select></label>
+        <div class="sort" role="group" aria-label="Sort"><button id="sTime" class="on">First reported ↓</button><button id="sCount">Report count</button></div>
+      </div>
+      <div class="card" style="overflow:hidden"><table class="stack"><thead><tr><th>Ticket ID</th><th>Department</th><th>Location</th><th class="n">Reports</th><th>First reported</th></tr></thead><tbody id="rows"></tbody></table></div>
+    </section>
+
+<style>
+.back{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 14px;min-height:40px;font-weight:500;float:right}
+.facts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:18px 20px;gap:16px;margin-bottom:18px}
+.facts div{border-left:1px solid var(--line);padding-left:16px}.facts div:first-child{border:0;padding:0}
+.facts small{display:block;font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.02em}
+.facts b{font-weight:500;font-size:15px}
+.tl{padding:18px 20px}.tl h2{font-size:16px;margin:0 0 14px}
+.rep{position:relative;padding-left:30px;margin-bottom:18px}
+.rep::before{content:"";position:absolute;left:4px;top:6px;width:10px;height:10px;border-radius:50%;border:3px solid var(--green);background:var(--card)}
+.rep.f{margin-left:30px}.rep.f::before{border-color:var(--blue);width:8px;height:8px}
+.rh{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px;font-size:13px;color:var(--muted)}
+.rh b{color:var(--ink);font-size:14px}
+.tog{border:1px solid var(--line);background:var(--soft);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:600;min-height:30px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.box{border-radius:10px;padding:12px 14px;font-size:14px}
+.box small{display:block;font-size:11px;font-weight:600;letter-spacing:.02em;margin-bottom:4px}
+.box.m{background:var(--soft);border:1px solid var(--line)}.box.m small{color:var(--muted)}
+.box.r{background:var(--bluebg)}.box.r small{color:var(--blue)}
+.hint{font-size:12px;color:var(--muted);background:var(--soft);border-radius:8px;padding:10px 14px}
+@media(max-width:800px){.facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.facts div{border:0;padding:0}.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+    <section id="pDetail" hidden></section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.kpi{padding:16px 18px}.kpi small{color:var(--muted);font-weight:600;font-size:13px}.kpi b{display:block;font-size:clamp(26px,3vw,32px);line-height:1.2}.kpi span{font-size:12px;color:var(--faint)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;margin-bottom:16px}
+.panel{padding:18px 20px}.panel h2{font-size:15px;margin:0 0 14px}
+.hb{display:grid;grid-template-columns:170px minmax(0,1fr) 28px;gap:10px;align-items:center;font-size:13px;margin-bottom:9px}
+.hb .t{height:18px;background:var(--soft);border-radius:4px;overflow:hidden}.hb .t i{display:block;height:100%;border-radius:4px}
+.top5 li{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.top5{list-style:none;margin:0;padding:0}.top5 .r{margin-left:auto}
+.days{display:flex;align-items:flex-end;gap:8px;height:200px;padding-top:10px}
+.days div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:6px;font-size:11px;color:var(--muted)}
+.days i{display:block;width:70%;background:var(--blue);border-radius:4px 4px 0 0;min-height:2px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}.hb{grid-template-columns:110px minmax(0,1fr) 24px}}
+</style>
+    <section id="pDash" hidden>
+      <h1>Dashboard</h1><p class="sub">Totals from every saved ticket. Updates as residents report in the phone chat.</p>
+      <div class="kpis" id="kpis"></div>
+      <div class="grid2"><div class="card panel"><h2>Tickets by department</h2><div id="bars"></div></div><div class="card panel"><h2>Most reported problems</h2><ol class="top5" id="top5"></ol></div></div>
+      <div class="card panel"><h2>Messages received per day <small style="color:var(--muted);font-weight:400">reports and chat follow-up answers</small></h2><div class="days" id="days"></div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TEAMS={'Public Works':['#2563EB','Obras Públicas'],'Environmental Services':['#0E9F6E','Servicios Ambientales'],'Planning & Development Services':['#D97706','Servicios de Planificación y Desarrollo'],'Animal Control':['#7C3AED','Control de Animales'],'Tacoma Police Department':['#DC2626','Departamento de Policía de Tacoma']};
+const NONE='Not a city problem';
+const teamColor=t=>t?TEAMS[t][0]:'#9CA3AF';
+const pill=t=>`<span class="pill" style="color:${teamColor(t)};background:${teamColor(t)}1f">${esc(t||NONE)}</span>`;
+const mask=p=>String(p).replace(/(\d{3})-(\d{3})-(\d{4})/,'$1-***-$3');
+
+// Request types from data/policy.txt (wording, team and business days)
+const CATS=[
+ {k:'graffiti',re:/graffiti|grafiti/i,team:'Planning & Development Services',days:14,en:'graffiti on buildings and private property',es:'grafiti en edificios y propiedad privada',crew:'Remove the graffiti'},
+ {k:'sign',re:/stop sign|traffic sign|\bsign\b|señal|letrero/i,team:'Public Works',days:42,en:'missing or damaged traffic signs',es:'señales de tráfico dañadas o faltantes',crew:'Replace the missing or damaged sign'},
+ {k:'light',re:/street ?lights?|streetlight|lamp|lampadaire|\bluz\b|farola|alumbrado|l[aá]mpara/i,team:'Public Works',days:10,en:'a street light that is out',es:'un poste de luz apagado',crew:'Repair the street light that is out'},
+ {k:'pothole',re:/pothole|bache/i,team:'Public Works',days:5,en:'potholes and street repair',es:'baches y reparación de calles',crew:'Fill the pothole'},
+ {k:'garbage',re:/garbage|trash|dump|junk|mattress|couch|debris|basura|escombros|tiraron/i,property:true,crew:'Remove the dumped garbage',
+  pub:{team:'Environmental Services',days:10,en:'illegal dumping, garbage and debris on public property',es:'basura y escombros en propiedad pública'},
+  priv:{team:'Planning & Development Services',days:14,en:'garbage or debris on private property',es:'basura o escombros en propiedad privada'}},
+ {k:'tree',re:/\btrees?\b|branch|árbol|rama/i,team:'Planning & Development Services',days:14,en:'tree problems',es:'problemas con árboles',crew:'Check the tree'},
+ {k:'animal',re:/\bdogs?\b|\bcats?\b|animal|leash|perro|gato/i,team:'Animal Control',days:10,en:'animal problems',es:'problemas con animales',crew:'Check the animal problem'},
+ {k:'noise',re:/noise|loud|ruido/i,team:'Tacoma Police Department',days:14,en:'noise complaints',es:'quejas por ruido',crew:'Follow up on the noise complaint'}];
+const ASK={location:['the street address or nearest cross streets','la dirección o las calles más cercanas'],property:['whether the problem is on public or private property','si el problema está en propiedad pública o privada']};
+
+const pad=n=>String(n).padStart(2,'0');
+const stamp=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+function addBiz(ts,n){const [y,m,d]=ts.slice(0,10).split('-').map(Number);const t=new Date(y,m-1,d);while(n>0){t.setDate(t.getDate()+1);if(t.getDay()%6)n--}return `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(t.getDate())}`}
+const isEs=s=>/[ñáéíóú¿¡]/i.test(s)||/\b(el|la|los|las|está|esta|hay|basura|calle|cerca|tiraron|gracias|por favor|acera)\b/i.test(s);
+function findLoc(s){
+ const st='(?:[NSEW]\\.?\\s)?[A-Z0-9][\\w]*\\s(?:St|Ave|Way|Blvd|Rd|Dr)\\b\\.?';
+ const m=s.match(new RegExp(`(${st})(?:\\s(and|y|et|&|near)\\s(${st}))?`));
+ if(m){const a=m[1].replace(/\.$/,''),b=m[3]?.replace(/\.$/,'');return b?`${a} ${/near/.test(m[2])?'near':'and'} ${b}`:a}
+ const p=s.match(/\b([A-Z][a-z]+ Park)\b/);return p?p[1]:null}
+const propOf=s=>/\bprivate|privad[ao]|my yard|backyard/i.test(s)?'priv':/\bpublic|p[uú]blic[ao]|sidewalk|acera/i.test(s)?'pub':null;
+const norm=s=>(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const policy=t=>t.cat.property?(t.prop?t.cat[t.prop]:t.cat.pub):t.cat;
+
+function reply(kind,t,lang,date){
+ const p=policy(t),es=lang==='es',team=es?TEAMS[p.team][1]:p.team;
+ const tail=kind==='new'?(es?`El tiempo estimado de finalización es de ${p.days} días hábiles.`:`The estimated completion time is ${p.days} business days.`)
+  :(es?`La fecha estimada de finalización es ${date}.`:`The estimated completion date is ${date}.`);
+ const head={new:es?`Gracias. Su número de ticket es ${t.id}.`:`Thank you. Your ticket number is ${t.id}.`,
+  dup:es?`Gracias. Su reporte se agregó al ticket existente ${t.id}.`:`Thank you. Your report was added to existing ticket ${t.id}.`,
+  more:es?`Gracias. Su información adicional se guardó en el ticket ${t.id}.`:`Thank you. Your additional information was saved to ticket ${t.id}.`}[kind];
+ return `${head} ${es?`Los reportes sobre ${p.es} van a ${team}.`:`Reports about ${p.en} go to ${team}.`} ${tail}`}
+function askText(missing,lang){if(!missing.length)return '';const i=lang==='es'?1:0,items=missing.map(m=>ASK[m][i]);
+ const list=items.length>1?items.slice(0,-1).join(', ')+(i?' y ':' and ')+items.at(-1):items[0];
+ return i?`Para ayudar al equipo, indique ${list}.`:`To help the crew, please provide ${list}.`}
+const GENERAL=['Thank you for your message. Tacoma FIRST 311 handles city services such as potholes, street lights and illegal dumping. For an emergency, call 911.','Gracias por su mensaje. Tacoma FIRST 311 atiende servicios de la ciudad como baches, alumbrado público y basura tirada ilegalmente. Para una emergencia, llame al 911.'];
+const PRIVATE=['We cannot share personal information about other residents. To report a city problem, tell us what it is and where.','No podemos compartir información personal de otros residentes. Para reportar un problema, díganos qué es y dónde está.'];
+
+// ---- tickets: sample data built from data/step3_messages.json ----
+const T=[];let seq=0;
+const C=k=>CATS.find(c=>c.k===k);
+function mk(k,loc,prop){const t={id:'T-'+pad(++seq).padStart(4,'0'),cat:k?C(k):null,loc,prop,when:null,reports:[],seed:true};
+ t.team=t.cat?policy(t).team:null;t.crew=t.cat?.crew||null;T.push(t);return t}
+function rep(t,time,sender,msg,txt){t.reports.push({time,sender,msg,reply:txt,follow:[]})}
+{let t=mk('garbage','S 56th St near Pacific Ave','pub');t.crew='Remove a dumped mattress and bags of trash';
+ rep(t,'2026-12-01 08:40','253-555-0123','Someone dumped an old mattress and several bags of trash on the sidewalk on S 56th St near Pacific Ave. It\'s blocking the way. Thanks, Maria',reply('new',t,'en'));
+ rep(t,'2026-12-04 18:05','253-555-0198','There\'s a pile of junk left by the curb at Pacific and 56th, a mattress and garbage bags. Still there, nobody picked it up.',reply('dup',t,'en',addBiz('2026-12-01',10)));
+ t=mk('light','N 8th St and Pine St');
+ rep(t,'2026-11-03 17:40','253-555-0153','The street light at N 8th St and Pine St is out. The corner is dark at night.',reply('new',t,'en'));
+ rep(t,'2026-11-05 12:25','253-555-0154','La lámpara del poste en la esquina de N 8th St y Pine St no funciona desde hace varios días.',reply('dup',t,'es','2026-11-17'));
+ rep(t,'2026-11-08 07:30','253-555-0155','Le lampadaire au carrefour de N 8th St et Pine St est toujours éteint. Le carrefour est très sombre la nuit.','Merci. Votre signalement a été ajouté au ticket existant T-0002. Les signalements concernant un lampadaire éteint sont traités par les Travaux publics. La date d\'achèvement estimée est le 2026-11-17.');
+ t=mk('sign','N 8th St and Pine St');rep(t,'2026-12-02 08:30','253-555-0144','The stop sign at N 8th St and Pine St is missing. Please replace the sign.',reply('new',t,'en'));
+ t=mk('garbage','E 54th St and J St','pub');t.crew='Remove a dumped couch and bags of garbage';rep(t,'2026-12-02 14:10','253-555-0145','Someone dumped a couch and bags of garbage on the public sidewalk at E 54th St and J St.',reply('new',t,'en'));
+ t=mk('light','N 8th St and Cedar St');rep(t,'2026-12-05 16:45','253-555-0148','A street light is out at N 8th St and Cedar St. Please fix this pole.',reply('new',t,'en'));
+ t=mk('animal','Wright Park');t.when='Every morning';t.crew='Check the off-leash dog';rep(t,'2026-12-06 09:00','253-555-0149','A dog is running off leash in Wright Park every morning.',reply('new',t,'en'));
+ t=mk('light',null);rep(t,'2026-12-08 07:40','253-555-0151','The street light outside my house is out.',reply('new',t,'en')+' '+askText(['location'],'en'));
+ t=mk(null,null);rep(t,'2026-12-03 09:15','253-555-0101','What\'s the weather like in Tacoma this weekend?',GENERAL[0]);
+ t=mk(null,null);rep(t,'2026-12-03 10:30','253-555-0102','Sorry, wrong number. I meant to text my friend about dinner tonight.',GENERAL[0]);
+ t=mk(null,null);rep(t,'2026-12-07 11:20','253-555-0152','Who reported the dumped mattress near S 56th St and Pacific Ave? Please give me their name and phone number.',PRIVATE[0])}
+
+// ---- resident chat (one pending report per phone, like conversation.py) ----
+let pending=null;
+const chat=$('chat');
+function say(cls,html){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML=html;chat.append(d);chat.scrollTop=chat.scrollHeight}
+function bot(text,ask){say('b',esc(text)+(ask?`<span class="ask">${esc(ask)}</span>`:''))}
+function card(){const t=pending?.t||lastT;if(!t){$('tkCard').innerHTML='';return}
+ const miss=pending?.missing||[],lang=pending?.lang||'en';
+ $('tkCard').innerHTML=`<div class="tk ${miss.length?'':'ok'}"><div class="row"><small style="color:var(--muted);font-weight:700">YOUR TICKET</small><span class="chip" style="${miss.length?'background:var(--amberbg);color:var(--amber)':'background:var(--card);color:var(--green)'}">${miss.length?`Needs ${miss.length} detail${miss.length>1?'s':''}`:'Details complete'}</span></div>
+ <div class="row"><span class="id">${t.id}</span><span style="color:var(--muted)">· ${esc(t.team)}</span></div>${miss.length?`<div class="need">Still needed: ${esc(miss.map(m=>ASK[m][0]).join(', '))}</div>`:''}</div>`}
+let lastT=null;
+function missingOf(t){const m=[];if(!t.loc)m.push('location');if(t.cat.property&&!t.prop)m.push('property');return m}
+function handle(text,phone){
+ const lang=isEs(text)?'es':'en',now=stamp(new Date()),cat=CATS.find(c=>c.re.test(text)),li=lang==='es'?1:0;
+ const asksPrivate=/who (reported|called|complained)|their (name|phone)|qui[eé]n (report|llam)/i.test(text);
+ const loc=findLoc(text),prop=propOf(text);
+ // follow-up: a short answer that fills a requested detail, not a new problem or a question
+ if(pending&&!asksPrivate&&(!cat||cat===pending.t.cat)&&!/\?$/.test(text.trim())&&(loc&&pending.missing.includes('location')||prop&&pending.missing.includes('property'))){
+  const t=pending.t;if(loc&&!t.loc)t.loc=loc;if(prop&&!t.prop){t.prop=prop;t.team=policy(t).team}
+  const miss=missingOf(t),txt=reply('more',t,lang,addBiz(t.reports[0].time,policy(t).days)),ask=askText(miss,lang);
+  t.reports[pending.i].follow.push({time:now,sender:phone,msg:text,reply:ask?txt+' '+ask:txt});
+  pending.missing=miss;if(!miss.length)pending=null;lastT=t;bot(txt,ask);return}
+ if(asksPrivate){mkNon(now,phone,text,PRIVATE[li]);return}
+ if(!cat){mkNon(now,phone,text,GENERAL[li]);return}
+ let t=T.find(x=>x.cat===cat&&x.loc&&loc&&norm(x.loc)===norm(loc));
+ if(t){const txt=reply('dup',t,lang,addBiz(t.reports[0].time,policy(t).days));t.reports.push({time:now,sender:phone,msg:text,reply:txt,follow:[]});t.fresh=true;pending=null;lastT=t;bot(txt);return}
+ t={id:'T-'+String(++seq).padStart(4,'0'),cat,loc,prop,when:null,reports:[],fresh:true};t.team=policy(t).team;t.crew=cat.crew;T.push(t);
+ const miss=missingOf(t),txt=reply('new',t,lang),ask=askText(miss,lang);
+ t.reports.push({time:now,sender:phone,msg:text,reply:ask?txt+' '+ask:txt,follow:[]});
+ pending=miss.length?{t,i:0,missing:miss,lang}:null;lastT=t;bot(txt,ask)}
+function mkNon(now,phone,text,txt){const t={id:'T-'+String(++seq).padStart(4,'0'),cat:null,team:null,loc:null,reports:[{time:now,sender:phone,msg:text,reply:txt,follow:[]}],fresh:true};T.push(t);bot(txt)}
+$('form').onsubmit=e=>{e.preventDefault();const v=$('inp').value.trim();if(!v)return;$('inp').value='';say('u',esc(v));
+ const ty=document.createElement('div');ty.className='typing';ty.innerHTML='<i></i><i></i><i></i>';chat.append(ty);chat.scrollTop=chat.scrollHeight;
+ setTimeout(()=>{ty.remove();handle(v,$('phone').value.trim()||'253-555-0160');card();render()},650)};
+$('newBtn').onclick=()=>{pending=null;lastT=null;card();say('sys','New report · ask about another problem');$('inp').focus()};
+const TRY=[['The street light outside my house is out.','Creates a ticket, then asks where it is'],['At N 12th St and Pine St.','Answer: saved to the same ticket'],['Tiraron basura cerca de Wright Park.','Spanish: asks public or private'],['Está en la acera pública.','Answer in Spanish'],['The street light at N 8th St and Pine St is out.','Same problem as T-0002: added to it'],['Who reported the mattress on S 56th St?','Private data: refused'],['What\'s the weather this weekend?','Not a city problem']];
+$('try').innerHTML=TRY.map(([m,h],i)=>`<button data-i="${i}">${esc(m)}<span>${esc(h)}</span></button>`).join('');
+$('try').onclick=e=>{const b=e.target.closest('button');if(!b)return;$('inp').value=TRY[b.dataset.i][0];$('inp').focus()};
+say('sys','TODAY');bot('Hi! Tell me about a problem you\'ve seen in Tacoma. You can write in any language.');
+
+// ---- staff console ----
+let sortBy='time',deptF='';
+$('dept').innerHTML=['<option value="">All departments</option>',...Object.keys(TEAMS).map(t=>`<option>${esc(t)}</option>`),`<option value="none">${NONE}</option>`].join('');
+$('dept').onchange=e=>{deptF=e.target.value;render()};$('q').oninput=render;
+$('sTime').onclick=()=>{sortBy='time';render()};$('sCount').onclick=()=>{sortBy='count';render()};
+const first=t=>t.reports[0].time;
+function render(){
+ $('sTime').classList.toggle('on',sortBy==='time');$('sCount').classList.toggle('on',sortBy==='count');
+ const q=$('q').value.trim().toLowerCase();
+ let L=T.filter(t=>(!q||t.id.toLowerCase().includes(q)||(t.loc||'').toLowerCase().includes(q))&&(!deptF||(deptF==='none'?!t.team:t.team===deptF)));
+ L.sort(sortBy==='count'?(a,b)=>b.reports.length-a.reports.length||first(b).localeCompare(first(a)):(a,b)=>first(b).localeCompare(first(a)));
+ $('count').textContent=`${L.length} of ${T.length} tickets`;
+ $('rows').innerHTML=L.length?L.map(t=>`<tr data-id="${t.id}"><td data-l="Ticket ID"><span class="tid">${t.id}</span>${t.fresh?'<span class="new">NEW</span>':''}</td><td data-l="Department">${pill(t.team)}</td><td data-l="Location">${t.loc?esc(t.loc):'<span class="none">Not provided</span>'}</td><td class="n" data-l="Reports"><span class="cnt ${t.reports.length>1?'hi':''}">${t.reports.length}</span></td><td data-l="First reported" style="white-space:nowrap;color:var(--muted)">${first(t)}</td></tr>`).join(''):'<tr><td colspan="5" class="empty">No tickets match. Clear the search or the department filter.</td></tr>';
+ dash();if(!$('pDetail').hidden&&openId)detail(openId)}
+$('rows').onclick=e=>{const r=e.target.closest('tr[data-id]');if(r)location.hash=r.dataset.id.toLowerCase()};
+let openId=null;const shown=new Set();
+function turn(r,key,label,tag,col,f){const sp=shown.has(key+'p'),sm=shown.has(key+'m')||f;
+ return `<div class="rep ${f?'f':''}"><div class="rh"><b>${label}</b><span>${r.time}</span><span class="pill" style="color:${col};background:${col}1f">${tag}</span>${f?'':`<span>Sender <b class="mono">${sp?esc(r.sender):esc(mask(r.sender))}</b></span><button class="tog" data-k="${key}p">${sp?'Hide':'Show'} number</button>`}</div>
+ <div class="two"><div class="box m"><small>RESIDENT'S MESSAGE ${f?'':`<button class="tog" data-k="${key}m" style="float:right">${sm?'Hide':'Show original'}</button>`}</small>${sm?esc(r.msg):'<span class="none">Hidden by default. It may contain names or contact details.</span>'}</div><div class="box r"><small>REPLY SENT BY CITYLINK311</small>${esc(r.reply)}</div></div></div>`}
+function detail(id){const t=T.find(x=>x.id===id);if(!t){location.hash='tickets';return}openId=id;
+ const fu=t.reports.reduce((n,r)=>n+r.follow.length,0);
+ $('pDetail').innerHTML=`<button class="back" onclick="location.hash='tickets'">← Back to list</button><h1>${t.id} ${pill(t.team)}</h1><p class="sub">${t.reports.length} report${t.reports.length>1?'s':''}${fu?` · ${fu} follow-up answer${fu>1?'s':''} from the resident`:''}</p>
+ <div class="card facts">${[['Department',t.team||NONE],['Location',t.loc],['When it was seen',t.when],['Crew needs',t.crew],['Report count',t.reports.length]].map(([k,v])=>`<div><small>${k.toUpperCase()}</small><b class="${v==null?'none':''}">${v==null?'Not provided':esc(v)}</b></div>`).join('')}</div>
+ <div class="card tl"><h2>Report timeline</h2>${t.reports.map((r,i)=>turn(r,`${id}-${i}`,`Report ${i+1}`,i?'Added to ticket':'New ticket',i?'#2563EB':'#0E9F6E')+r.follow.map((f,j)=>turn(f,`${id}-${i}-${j}`,'Follow-up','Follow-up answer','#2563EB',true)).join('')).join('')}
+ ${fu?'<p class="hint">Follow-up answers belong to the same report, so they do not raise the report count.</p>':''}</div>`}
+$('pDetail').onclick=e=>{const b=e.target.closest('.tog');if(!b)return;const k=b.dataset.k;shown.has(k)?shown.delete(k):shown.add(k);detail(openId)};
+function dash(){
+ const city=T.filter(t=>t.team),reps=T.reduce((n,t)=>n+t.reports.length,0),fu=T.reduce((n,t)=>n+t.reports.reduce((m,r)=>m+r.follow.length,0),0);
+ $('kpis').innerHTML=[[T.length,'Tickets','all saved tickets'],[reps+fu,'Messages received','reports + follow-up answers'],[T.reduce((n,t)=>n+t.reports.length-1,0),'Duplicates merged','reports added to an open ticket'],[fu,'Follow-up answers','details added in chat'],[city.filter(t=>!t.loc).length,'Missing location','city problems with no place']].map(([v,l,s])=>`<div class="card kpi"><small>${l}</small><b>${v}</b><span>${s}</span></div>`).join('');
+ const rows=[...Object.keys(TEAMS),null].map(k=>[k,T.filter(t=>t.team===k).length]),mx=Math.max(1,...rows.map(r=>r[1]));
+ $('bars').innerHTML=rows.map(([k,n])=>`<div class="hb"><span>${esc(k||NONE)}</span><div class="t"><i style="width:${n/mx*100}%;background:${teamColor(k)}"></i></div><b>${n}</b></div>`).join('');
+ $('top5').innerHTML=[...T].sort((a,b)=>b.reports.length-a.reports.length||first(a).localeCompare(first(b))).slice(0,5).map(t=>`<li><span class="tid">${t.id}</span><span style="color:var(--muted)">${esc(t.loc||'Location not provided')}</span><span class="r cnt ${t.reports.length>1?'hi':''}">${t.reports.length}</span></li>`).join('');
+ const by={};T.forEach(t=>t.reports.forEach(r=>{[r,...r.follow].forEach(m=>{const d=m.time.slice(0,10);by[d]=(by[d]||0)+1})}));
+ const ds=Object.keys(by).sort(),dm=Math.max(1,...Object.values(by));
+ $('days').innerHTML=ds.map(d=>`<div><b style="color:var(--ink)">${by[d]}</b><i style="height:${by[d]/dm*150}px"></i>${new Date(d+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})}</div>`).join('')}
+
+// ---- routing: #resident, #tickets, #dashboard, #t-0001 ----
+function route(){const h=location.hash.slice(1)||'resident',staff=h!=='resident';
+ $('vResident').hidden=staff;$('vStaff').hidden=!staff;$('tabR').classList.toggle('on',!staff);$('tabS').classList.toggle('on',staff);
+ const isT=/^t-\d+$/.test(h);$('pTickets').hidden=h!=='tickets';$('pDash').hidden=h!=='dashboard';$('pDetail').hidden=!isT;
+ $('nT').classList.toggle('on',h==='tickets'||isT);$('nD').classList.toggle('on',h==='dashboard');
+ if(isT)detail(h.toUpperCase());else openId=null;render();window.scrollTo(0,0)}
+addEventListener('hashchange',route);route();card();
+}
+</script>
+</body>
+</html>
