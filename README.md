@@ -10,6 +10,9 @@ The project brings together a browser-based resident chat, a staff console, term
 
 ## Demo Video
 
+[![CityLink311 Demo Video](https://img.youtube.com/vi/Fqz3Rqc9RE4/hqdefault.jpg)](https://youtu.be/Fqz3Rqc9RE4)
+
+▶️ Watch the explainer video: https://youtu.be/Fqz3Rqc9RE4
 
 ## What CityLink311 Can Do
 
