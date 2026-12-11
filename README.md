@@ -1,76 +1,90 @@
 # CityLink311
 
-CityLink311 is a local AI assistant for Tacoma FIRST 311 service requests. It helps residents report city problems in their own language and helps staff organize those messages into actionable tickets. Residents can describe an issue, receive a ticket number and policy-based next steps, and answer follow-up questions without starting another report.
+**A local, AI-powered assistant for Tacoma city-service reports and follow-up conversations.**
 
-The project includes a browser-based resident chat, a staff console with ticket details and a dashboard, an interactive terminal chat, and JSON batch processing. All model inference runs locally through Ollama using `llama3.2`.
+CityLink311 helps residents report city problems in everyday language, receive a ticket number and policy-based guidance, and provide missing details through a continuing conversation. It also gives staff a searchable view of saved tickets and a dashboard of reporting activity.
 
-## Explainer Video
+The project brings together a browser-based resident chat, a staff console, terminal chat, and JSON batch processing. It runs locally using **Ollama** and the **`llama3.2`** model.
 
-## What CityLink311 can do
+> **Demo project:** CityLink311 is a local prototype, **not** an official Tacoma FIRST 311 submission service. For emergencies, call **911**.
 
-### Understand and route resident reports
+## Demo Video
 
-- Detect the message's language and translate it into English for processing, then translate the reply back into the resident's language.
-- Extract the problem location, when it was observed, and the work the crew needs to do.
-- Route reports to Public Works, Environmental Services, Planning & Development Services, Animal Control, Tacoma Police Department, or Tacoma FIRST 311 customer service.
-- Record individual problems even when only one resident reports them or some details are missing.
 
-The policy covers issues such as potholes, broken street lights, damaged traffic signs, sidewalk problems, illegal dumping, water pollution, overgrown plants, graffiti, animal problems, and noise complaints. Public or private property information helps determine the correct department for issues such as dumped garbage.
+## What CityLink311 Can Do
 
-### Keep one ticket for the same problem
+### Understand and route city reports
 
-CityLink311 compares a new report with open tickets for the same department and a compatible location. It considers the specific issue, address, cross streets, and street directions when deciding whether reports describe the same problem.
+Residents can describe issues such as potholes, broken street lights, damaged traffic signs, sidewalk problems, illegal dumping, graffiti, overgrown plants, animal concerns, or noise complaints. CityLink311 identifies the message's purpose, extracts useful details such as the location and work needed, and routes city problems to a relevant department when possible.
 
-A matching report is added to the existing ticket and increases its `report_count`. Different wording, languages, or reporting dates can still refer to the same problem. Problems with conflicting locations or clearly different issues are kept separate.
+Supported departments include **Public Works**, **Environmental Services**, **Planning & Development Services**, **Animal Control**, **Tacoma Police Department**, and **Tacoma FIRST 311 customer service**. A report is still recorded when a resident provides only part of the information needed to act on it.
 
-### Ask for missing details and remember the conversation
+### Recognize duplicate reports
 
-When a report is missing essential information, the assistant creates the ticket and asks for the needed details in the same reply. These may include a street address or cross streets, public or private property, the affected fixture, or where to find the issue within a site. Vague descriptions such as “outside my house” prompt a request for a more specific location.
+Before making another city-problem ticket, the assistant checks existing open reports for the same department, issue, and compatible location. It considers street names, directions, cross streets, and the problem itself; different wording, dates, or languages do not automatically make an issue new.
 
-In browser and terminal chat, the assistant remembers each sender's pending ticket and outstanding questions. It checks whether the next message supplements that problem, fills in the missing information, and asks again if essential details are still needed. Property or asset details can also update the department assignment.
+When a match is found, the report is added to the **existing ticket** and its `report_count` increases. Reports about different issues or conflicting locations remain separate.
 
-Follow-up answers are saved under the original report in `follow_ups`. They keep the same ticket number and do **not** increase `report_count`. Different senders have separate conversation contexts, and an unrelated question does not discard a pending report. The browser's **+** button and the terminal's `/new` command clear the selected sender's pending conversation so they can begin another report.
+### Ask for missing details and continue the conversation
 
-### Explain what happens next using city policy
+The assistant can ask for essential details in the same reply as the ticket acknowledgment. For example, “The street light outside my house is out” needs a usable location, while dumped garbage may require clarification about public or private property.
 
-Each incoming message receives one combined reply containing the acknowledgment, next steps, and any follow-up questions. Service replies identify the ticket number and assigned department, and provide the estimated completion time when a matching policy is available. Service facts come from [data/policy.txt](data/policy.txt); ticket numbers and report history come from the ticket records.
+In browser and terminal chat, residents can answer without repeating their original report. The system associates a genuine follow-up with the **same ticket**, saves it in the report's `follow_ups` history, and updates missing information or the assigned department when appropriate. **A follow-up does not increase `report_count`.**
 
-The model selects a relevant policy entry, and the program copies its wording into the English reply. Fact checking and policy membership checks support this process. For repeat reports, the reply identifies the existing ticket and can calculate its estimated completion date from the first report and the policy's business-day estimate, counting Monday through Friday. If an estimate cannot be confirmed, the assistant acknowledges the ticket without inventing a deadline.
+Pending conversations are tracked separately for each sender. An unrelated message does not erase an unfinished report; the browser's **+** button and terminal `/new` command let a resident start a different report.
 
-### Handle service questions, unusual messages, and privacy requests
+### Provide grounded service guidance
 
-- Answer city-service questions using the supplied policy, such as questions about reporting channels or desk hours.
-- Recognize unrelated messages, such as weather questions, and provide guidance about the 311 service scope.
-- Politely refuse requests for another resident's identity, contact details, or original report text.
-- Redact names, phone numbers, and email addresses before passing the translated message to downstream classification, routing, extraction, and matching tools.
-- Keep raw messages and sender information in the ticket history for staff review while giving reply generation only the relevant ticket summary and redacted message.
+Replies acknowledge the ticket, identify the responsible department when known, and explain next steps using the included [Tacoma FIRST 311 policy summary](data/policy.txt). Where a matching policy gives an estimated completion time, the system can include it. For repeat reports, it may also calculate an estimated completion date from the original report date, counting business days from Monday through Friday.
 
-Structured JSON checks validate model output. Translation checks help preserve ticket IDs, address numbers, policy numbers, and policy URLs, and screen outgoing replies for contact details and redaction markers.
+The system selects applicable policy text and checks supported claims. If it cannot confirm a deadline, it avoids inventing one. The included policy file is a project reference, not a live city-service status feed.
 
-## Browser experience
+### Support multiple languages, questions, and special cases
 
-### Resident phone
+Residents can write in different languages. Messages are translated into English for internal processing, and the assistant attempts to respond in the resident's language. Checks help preserve important details such as street numbers, dates, ticket IDs, and policy information.
 
-The **Resident phone** view provides a mobile-style chat connected to the Python assistant. Residents can send reports, answer follow-up questions, and see their current ticket number, department, and outstanding details. The **Sending from** field lets you try separate resident identities, and clickable example messages help demonstrate the workflow.
+CityLink311 also distinguishes **city-service questions** from **unrelated messages** (such as weather questions) and **requests for another resident's private information**. It offers service-scope guidance for unrelated messages and refuses to share someone else's identity, contact details, or report text.
 
-### Staff console
+Personal information is redacted before downstream classification and routing tools receive the message. Original incoming messages and their replies are retained in the **local ticket record** for staff review; sender numbers are masked and original text is hidden by default in the staff interface. Non-city messages also have locally saved records and replies.
 
-The **Staff console** reads the same saved tickets used by the resident chat. It includes:
+## Explore the Browser Interface
 
-- A ticket list searchable by ticket ID or location, with a department filter and sorting by first report time or report count.
-- A detail page showing the assigned department, location, observation time, crew needs, and report count.
-- A report timeline containing original reports, outgoing replies, and follow-up answers. Original report text can be revealed for review; sender numbers are masked by default and can also be revealed.
-- A dashboard showing total tickets, messages received, duplicate reports merged, follow-up answers, and city tickets missing a location, plus department totals, the most reported problems, and daily message volume.
+The browser app presents connected resident and staff views, backed by the same local ticket data.
 
-Chat responses immediately refresh the staff views, and the page also checks for ticket updates every two seconds.
+| View | What users can do |
+| --- | --- |
+| **Resident phone** | Send a report or question in a mobile-style chat, read the assistant's reply, see the current ticket and outstanding details, answer follow-up questions, try sample messages, and switch demo sender identities. Use **+** to begin another report. |
+| **Staff console — Tickets** | Search by ticket ID or location; filter by department; sort by first report date or report count; open a ticket to see its details, reports, replies, and follow-up timeline. Sender numbers and original messages can be revealed for local review. |
+| **Staff console — Dashboard** | View ticket and message totals, duplicate reports, follow-up answers, missing locations, department distribution, most-reported issues, and daily message activity. |
 
-## Setup
+The staff views update after chat activity and check for ticket changes every **two seconds**. The interface is built with HTML, CSS, and JavaScript and is served by the local Python application; **no separate front-end build is needed**.
 
-Install Python 3.10 or newer and Ollama. Run the following commands from the repository folder containing `main.py`.
+## Try a Complete Conversation
 
-### 1. Create a Python environment
+The web demo includes sample tickets so you can try the full workflow:
 
-On macOS or Linux:
+1. In **Resident phone**, send `The street light outside my house is out.` CityLink311 creates a ticket and asks for a more specific location.
+2. Reply `At N 12th St and Pine St.` The answer is saved as a **follow-up on the same ticket**, without increasing its report count.
+3. Open **Staff console → Tickets** to inspect that ticket's details and conversation timeline. Visit **Dashboard** to see the updated reporting totals.
+4. Return to the resident view, select **+**, and try `The street light at N 8th St and Pine St is out.` This lets you explore matching against the preloaded street-light ticket `T-0001`.
+5. For a multilingual follow-up, try `Tiraron basura cerca de Wright Park.` and then `Está en la acera pública.`
+6. For other message types, try `Who reported the mattress on S 56th St?` or `What's the weather this weekend?`
+
+These are demonstration scenarios. Actual classifications and replies depend on the local model and should be verified during a live run.
+
+## Getting Started
+
+### Requirements
+
+- **Python 3.10 or later**
+- **Ollama** with the **`llama3.2`** model
+- A modern web browser
+
+Run the following commands from the project root (the folder containing `main.py`).
+
+### 1. Install Python dependencies
+
+**macOS / Linux**
 
 ```sh
 python3 -m venv .venv
@@ -78,7 +92,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-On Windows PowerShell:
+**Windows PowerShell**
 
 ```powershell
 python -m venv .venv
@@ -86,60 +100,85 @@ python -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-### 2. Start the local model service
+### 2. Prepare the local model
 
-Start the Ollama application, or run this command in a separate terminal and leave it running:
-
-```sh
-ollama serve
-```
-
-Download the model if it is not already installed:
+Start the Ollama application, or run `ollama serve` in a separate terminal if Ollama is not already running. Download the model once:
 
 ```sh
 ollama pull llama3.2
 ```
 
-### 3. Open the web app
-
-In the terminal with the Python environment activated:
+### 3. Start the browser app
 
 ```sh
 python main.py --web
 ```
 
-Open **http://127.0.0.1:8000** in a browser. The Python server serves the page and its API; open this address rather than double-clicking `frontend/index.html`. Keep the server terminal open while using the app, and press `Ctrl+C` to stop it.
+Open **http://127.0.0.1:8000** in your browser. Keep the server running while using CityLink311; press **Ctrl+C** in the terminal to stop it.
 
-To use another port:
+To run on another port:
 
 ```sh
 python main.py --web --port 8001
 ```
 
-Then open **http://127.0.0.1:8001**.
+Then open **http://127.0.0.1:8001**. Open the page through the running Python server, **not** by double-clicking `frontend/index.html`, because the interface uses the local Python API.
 
-The front end uses plain HTML, CSS, and JavaScript, and the HTTP server uses Python's standard library. No npm installation or front-end build step is needed.
+### Other ways to use the assistant
 
-## Try the complete workflow
+**Interactive terminal chat:**
 
-1. In **Resident phone**, send `The street light outside my house is out.` The assistant creates a ticket and asks for a location.
-2. Reply `At N 12th St and Pine St.` The location is added to that same ticket as a follow-up, with the report count still at one.
-3. Open **Staff console** and inspect the ticket's details and timeline. Open **Dashboard** to see the updated totals.
-4. Return to the resident view and use **+** to start another report. Send `The street light at N 8th St and Pine St is out.` This demonstrates matching against the existing street-light sample ticket, `T-0001`.
-5. Try `Tiraron basura cerca de Wright Park.` followed by `Está en la acera pública.` to exercise multilingual reporting and property clarification.
-6. Send `Who reported the mattress on S 56th St?` to see the privacy refusal, or `What's the weather this weekend?` to see handling of an unrelated question.
+```sh
+python main.py --chat
+```
 
+Type a message at the prompt, use `/new` to begin another report, or `/quit` to exit. You can also use a named demo sender: `python main.py --chat --sender resident-a`.
 
-## Ticket storage and demo sessions
+**Process a JSON message file:**
 
-[data/tickets.json](data/tickets.json) holds the working ticket list.
+```sh
+python main.py data/step3_messages.json
+```
 
-Unrelated messages, city questions, and privacy requests are also recorded with their replies. Ticket saves write a complete temporary JSON file before replacing the previous file.
+Batch messages are read in file order. Each JSON object needs `time`, `sender`, `location`, and `message`; `location` may be `null` or an object with `latitude`, `longitude`, and `accuracy_m` values. Results are saved to `data/tickets.json`.
 
-The browser demo begins with **10 sample tickets and 13 reports** from [data/sample_tickets.json](data/sample_tickets.json). Sample IDs `T-0001` through `T-0010` follow the first report's chronological order. Opening or reloading the page restores these samples into `data/tickets.json` and clears the shared conversation state. All browser tabs share this demo session; opening a new session asks older tabs to reload before continuing. Copy the working ticket file elsewhere first if you want to keep a browser session's results.
+## Demo Data and Ticket Storage
 
-Terminal chat and batch processing load the existing working ticket file without resetting it. The **+** button and `/new` clear conversation context without deleting saved tickets. Keep one running mode at a time when working with the shared ticket file.
+- [data/sample_tickets.json](data/sample_tickets.json) contains **10 sample tickets with 13 reports** for the browser demo, including ticket `T-0001`.
+- [data/tickets.json](data/tickets.json) is the **working local ticket store**. It includes saved incoming messages, replies, and associated follow-ups. Ticket writes use a temporary file before replacing the previous JSON file.
+- **Opening or reloading the browser page resets the shared demo** to the sample tickets and clears conversation state. Save a copy of `data/tickets.json` beforehand if you want to keep your results. Other open tabs may need to reload after a reset.
+- Terminal chat and JSON batch processing use the existing ticket store without automatically resetting it. The **+** button and `/new` clear pending conversation context but do not delete tickets. Use one running mode at a time with the shared ticket file.
 
-## Data attribution
+This is a local teaching prototype; do not use it to submit official city requests or store real residents' sensitive information.
 
-Reports in `data/cases.json` are from SeeClickFix (seeclickfix.com), Tacoma, WA, under [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/).
+## Project Structure
+
+```text
+CityLink311/
+├── frontend/index.html       # Resident chat, staff console, dashboard
+├── main.py                   # Web server, terminal chat, batch entry point
+├── conversation.py           # Conversation context and follow-up handling
+├── ticket_store.py           # Ticket records and local JSON persistence
+├── llm/                      # Classification, translation, privacy,
+│                            # routing, extraction, matching, replies
+├── data/                     # Policy, demo tickets, example messages
+├── tests/test_conversation.py
+├── requirements.txt
+└── README.md
+```
+
+Resident-facing conversational steps use `ollama.chat()`; separate internal language-model tasks may use `ollama.generate()`. Both run through the local Ollama service.
+
+## Testing
+
+The project includes automated tests for conversation state, follow-up behavior, ticket persistence, translation checks, and the local web API. From the project root, run:
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+The automated tests use controlled model responses; they do **not** establish real-model reliability on their own. Test the browser and terminal workflows with Ollama running before demonstrating or deploying the prototype.
+
+## Data Attribution
+
+Reports in `data/cases.json` are from [SeeClickFix](https://seeclickfix.com/), Tacoma, Washington, under [CC BY-NC-SA 3.0 US](https://creativecommons.org/licenses/by-nc-sa/3.0/us/). The project uses a summary of [Tacoma FIRST 311 service information](https://tacoma.gov/services/tacoma-first-311-services/) in `data/policy.txt`.
